@@ -1,43 +1,58 @@
-import json, os, sys, datetime, urllib.request
-from html.parser import HTMLParser
+import datetime, json, os, re, shutil, subprocess, sys, urllib.error, urllib.request
 
-class T(HTMLParser):
-    def __init__(s):
-        super().__init__(); s.rows=[]; s.cell=None
-    def handle_starttag(s,t,a):
-        if t=='tr': s.rows.append([])
-        elif t in('td','th'): s.cell=''
-    def handle_data(s,d):
-        if s.cell is not None: s.cell+=d
-    def handle_endtag(s,t):
-        if t in('td','th') and s.cell is not None and s.rows: s.rows[-1].append(s.cell.strip()); s.cell=None
+URL = 'https://dps.psx.com.pk/download/closing_rates/{}.pdf'
+F = 'data/psx_daily.json'
+NUM = r'(-?[\d.]+|-)'
+ROW = re.compile(r'^\s*([A-Z0-9]+)\s+(.+?)\s+(\d+)\s+' + r'\s+'.join([NUM] * 6) + r'\s*$')
 
-def num(x):
-    try: return float(x.replace(',',''))
-    except ValueError: return 0
-
-def parse(html):
-    p=T(); p.feed(html)
-    i=next(n for n,r in enumerate(p.rows) if 'SYMBOL' in [c.upper() for c in r])
-    head=[c.upper() for c in p.rows[i]]
-    s,h,l,c,v=[head.index(k) for k in('SYMBOL','HIGH','LOW','CURRENT','VOLUME')]
-    out={}
-    for r in p.rows[i+1:]:
-        if len(r)<len(head): continue
-        row=[num(r[h]),num(r[l]),num(r[c]),num(r[v])]
-        if r[s] and all(x>0 for x in row[:3]): out[r[s].split()[0].upper()]=row
+def parse(text):
+    out, sec = {}, ''
+    for line in text.split('\n'):
+        h = re.match(r'^\s*\*\*\*([^*]+)\*\*\*\s*$', line)
+        if h:
+            sec = h.group(1).strip()
+            continue
+        m = None if sec in ('FUTURE CONTRACTS', 'BONDS', 'STOCK INDEX FUTURE CONTRACTS') else ROW.match(line)
+        if m:
+            sym, _, vol, prev, opn, hi, lo, last, diff = m.groups()
+            if hi != '-' and float(hi) > 0 and float(lo) > 0:
+                out[sym] = [float(hi), float(lo), float(last), int(vol)]
     return out
 
-if __name__=='__main__':
-    req=urllib.request.Request('https://dps.psx.com.pk/market-watch',headers={'User-Agent':'Mozilla/5.0'})
-    day=parse(urllib.request.urlopen(req,timeout=60).read().decode('utf-8','replace'))
-    if len(day)<100: sys.exit('Only %d rows: PSX page incomplete or changed' % len(day))
-    f='data/psx_daily.json'
-    db=json.load(open(f)) if os.path.exists(f) else {}
-    if db and db[max(db)]==day: sys.exit(0)  # holiday: same as last session
-    now=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=5)))
-    # a delayed run after midnight belongs to the previous day
-    db[(now-datetime.timedelta(hours=9)).date().isoformat()]=day
-    db={d:db[d] for d in sorted(db)[-60:]}
-    json.dump(db,open(f,'w'),separators=(',',':'))
-    print('saved',len(day))
+def read_pdf(path):
+    if not shutil.which('pdftotext'):
+        subprocess.run('sudo apt-get update && sudo apt-get install -y poppler-utils', shell=True, check=True)
+    return parse(subprocess.check_output(['pdftotext', '-layout', path, '-']).decode())
+
+def main():
+    db = json.load(open(F)) if os.path.exists(F) else {}
+    now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=5)))
+    for back in range(10, -1, -1):  # also fills any day missed in the last 10
+        day = now.date() - datetime.timedelta(days=back)
+        key = day.isoformat()
+        if key in db or day.weekday() > 4 or (back == 0 and now.hour < 17):
+            continue
+        req = urllib.request.Request(URL.format(key), headers={'User-Agent': 'Mozilla/5.0'})
+        try:
+            body = urllib.request.urlopen(req, timeout=60).read()
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                print(key, 'no file')
+                continue
+            raise
+        if not body.startswith(b'%PDF'):
+            print(key, 'not a PDF')
+            continue
+        open('day.pdf', 'wb').write(body)
+        rows = read_pdf('day.pdf')
+        if len(rows) < 100:
+            sys.exit('%s: only %d rows read' % (key, len(rows)))
+        db[key] = rows
+        print(key, 'saved', len(rows))
+    if not db:
+        sys.exit('No PSX file could be downloaded')
+    db = {d: db[d] for d in sorted(db)[-60:]}
+    json.dump(db, open(F, 'w'), separators=(',', ':'))
+
+if __name__ == '__main__':
+    main()
