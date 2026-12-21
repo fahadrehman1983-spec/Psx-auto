@@ -1,0 +1,18 @@
+name: PSX daily high-low
+on:
+  schedule:
+    - cron: '15 12 * * 1-5'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 fetch.py
+      - run: |
+          git config user.name psx-bot
+          git config user.email psx-bot@users.noreply.github.com
+          git add data
+          git diff --cached --quiet || (git commit -m "PSX daily data" && git push)
