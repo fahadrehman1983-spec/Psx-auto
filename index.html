@@ -529,14 +529,20 @@
       <div id="mkBreadth" style="margin:10px 0"></div>
       <div class="toggles"><select id="mkScope" aria-label="Stocks to rank"><option value="all">All shares</option><option value="k100">KSE-100 only</option></select><select id="mkBy" aria-label="Rank by"><option value="vol">By volume</option><option value="chg">By price (Rs)</option><option value="pct">By percentage</option></select></div>
       <div id="mkMovers" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px"></div>
-    </div></section>
+    </div><div class="card" id="kse30Results"><h3>KSE-30 results</h3><p style="font-size:12px;color:var(--muted)">From your workbook; KSE-100 2022 and 2023 closes corrected. 2026 is to 21 Dec. Reference only: not part of stock scores.</p><div style="overflow-x:auto"><table style="width:100%;font-size:12px;text-align:right"><tr><th>Year</th><th>KSE-30</th><th>Change</th><th>KSE-100</th><th>Change</th></tr><tr><td>2021</td><td>17,502</td><td>–</td><td>44,596</td><td>–</td></tr><tr><td>2022</td><td>14,836</td><td>-15.2%</td><td>40,420</td><td>-9.4%</td></tr><tr><td>2023</td><td>20,777</td><td>+40.0%</td><td>62,451</td><td>+54.5%</td></tr><tr><td>2024</td><td>36,182</td><td>+74.2%</td><td>115,127</td><td>+84.3%</td></tr><tr><td>2025</td><td>53,303</td><td>+47.3%</td><td>174,054</td><td>+51.2%</td></tr><tr><td>2026 YTD</td><td>48,487</td><td>-9.0%</td><td>–</td><td>–</td></tr></table></div><h4>Fiscal years (July–June)</h4><div style="overflow-x:auto"><table style="width:100%;font-size:12px;text-align:right"><tr><th>FY</th><th>KSE-30</th><th>Change</th></tr><tr><td>FY 2024</td><td>25,282</td><td>–</td></tr><tr><td>FY 2025</td><td>38,154</td><td>+50.9%</td></tr><tr><td>FY 2026</td><td>53,716</td><td>+40.8%</td></tr></table></div><details><summary>21 listed constituents (18 Dec 2026)</summary><div style="overflow-x:auto"><table style="width:100%;font-size:12px;text-align:right"><tr><th>Symbol</th><th>Sector</th><th>Weight</th></tr><tr><td>FFC</td><td>Fertilizer</td><td>12.6%</td></tr><tr><td>UBL</td><td>Commercial Banks</td><td>10.3%</td></tr><tr><td>ENGROH</td><td>Inv. Banks / Inv. Cos.</td><td>7.5%</td></tr><tr><td>MEBL</td><td>Commercial Banks</td><td>6.8%</td></tr><tr><td>HUBC</td><td>Power Generation & Dist.</td><td>5.7%</td></tr><tr><td>OGDC</td><td>Oil & Gas Exploration</td><td>5.5%</td></tr><tr><td>LUCK</td><td>Cement</td><td>5.1%</td></tr><tr><td>HBL</td><td>Commercial Banks</td><td>4.9%</td></tr><tr><td>MARI</td><td>Oil & Gas Exploration</td><td>4.8%</td></tr><tr><td>MCB</td><td>Commercial Banks</td><td>4.6%</td></tr><tr><td>PPL</td><td>Oil & Gas Exploration</td><td>4.1%</td></tr><tr><td>EFERT</td><td>Fertilizer</td><td>3.6%</td></tr><tr><td>SYS</td><td>Technology & Comm.</td><td>3.1%</td></tr><tr><td>NBP</td><td>Commercial Banks</td><td>2.5%</td></tr><tr><td>POL</td><td>Oil & Gas Exploration</td><td>2.4%</td></tr><tr><td>BAFL</td><td>Commercial Banks</td><td>2.4%</td></tr><tr><td>PSO</td><td>Oil & Gas Marketing</td><td>2.3%</td></tr><tr><td>FCCL</td><td>Cement</td><td>1.4%</td></tr><tr><td>MLCF</td><td>Cement</td><td>1.4%</td></tr><tr><td>FATIMA</td><td>Fertilizer</td><td>1.3%</td></tr><tr><td>DGKC</td><td>Cement</td><td>1.2%</td></tr></table></div></details></div></section>
 
     <section class="tab-panel" id="tab-picks"><div class="card" style="min-width:0">
       <div class="card-title"><span>Top 5 bullish candidates (weeks to 3 months)</span></div>
       <div class="toggles"><button class="btn-green" id="pkRun">Scan all sectors</button><select id="pkSec" aria-label="Sector"><option value="">All sectors (max 2 each)</option></select></div>
-      <div id="pkMsg" style="font-size:12px;color:var(--muted);margin:8px 0">Scans the 5 most traded stocks in every sector. The first run can take a few minutes.</div>
+      <div id="pkMsg" style="font-size:12px;color:var(--muted);margin:8px 0">Scans the 10 most traded stocks in every sector. The first run can take a few minutes.</div>
+      <label style="display:block;font-size:12px;margin-bottom:8px">Leave out (bonus, rights or split), symbols separated by commas<br><input id="pkCA" style="width:100%"></label>
+      <div style="font-size:13px;margin-bottom:8px"><a href="https://dps.psx.com.pk/announcements/companies" target="_blank" rel="noopener" style="color:var(--accent)">PSX company announcements ↗</a> · <a href="https://dps.psx.com.pk/payouts" target="_blank" rel="noopener" style="color:var(--accent)">Payouts ↗</a></div>
+      <textarea id="pkAnn" rows="3" style="width:100%" placeholder="Paste PSX payouts or announcement lines here"></textarea>
+      <button class="btn-green" id="pkAnnGo">Find bonus / rights / splits</button> <span id="pkAnnMsg" style="font-size:12px"></span>
+      <div id="pkEx" style="font-size:12px;color:var(--muted);margin-bottom:8px"></div>
+      <div id="pkMkt" style="font-size:13px;margin-bottom:8px"></div>
       <div id="pkOut"></div>
-      <div style="font-size:11.5px;color:var(--muted);margin-top:8px">Score uses price trend and volume only, not earnings or news. Closes are not adjusted for payouts or bonus shares. A screen for research, not a buy recommendation.</div>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:8px">Score ranks price trend and volume. Stocks with weak loaded fundamentals are left out; news is not checked. Stop is 2.5 times the average daily move. Closes are not adjusted for payouts or bonus shares. A screen for research, not a buy recommendation.</div>
     </div></section>
 
     <!-- PILLAR 1: FUNDAMENTALS -->
@@ -2299,10 +2305,10 @@
         state.lastSync = x.date + ' (PSX daily high/low)'; saveCache(); renderAll(); computeAlerts();
       } catch (e) {} finally { hlBusy = false; }
     }
-    // Daily file written by the GitHub job (fetch.py). Keep the data folder next to index.html.
+    // Daily file written by the GitHub job (fetch.py). Read straight from GitHub.
     async function loadDailyFile() {
       try {
-        const r = await fetch('data/psx_daily.json', { cache: 'no-store' }); if (!r.ok) return;
+        const r = await fetch('https://raw.githubusercontent.com/fahadrehman1983-spec/Psx-auto/main/data/psx_daily.json', { cache: 'no-store' }); if (!r.ok) return;
         const db = await r.json(), dates = Object.keys(db).sort(); if (!dates.length) return;
         const last = dates[dates.length - 1], seen = ld('psx_file_v1', '');
         dates.forEach(date => {
@@ -2321,10 +2327,35 @@
         if (last > seen) { state.lastSync = last + ' (PSX daily file)'; try { localStorage.setItem('psx_file_v1', JSON.stringify(last)); localStorage.setItem('psx_hl_v1', JSON.stringify(HL)); } catch (e) {} saveCache(); renderAll(); computeAlerts(); }
       } catch (e) {}
     }
-    idbLoadAll().then(o => { Object.assign(EOD, o); applyBundledClose(); loadDailyFile(); setInterval(loadDailyFile, 15 * 60000); setTimeout(captureHighLow, 3000); setInterval(captureHighLow, 15 * 60000); state.stocks.forEach(s => { if ((EOD[s.sym] || []).length > 1) applyEOD(s); }); renderAll(); computeAlerts(); if ((EOD[state.selected] || []).length < 61) fetchEOD(state.selected).then(ok => ok && renderAll()); });
+    // One-time history written by backfill.py
+    async function loadHistory() {
+      try {
+        if (ld('psx_hist_v1', 0)) return;
+        const r = await fetch('https://raw.githubusercontent.com/fahadrehman1983-spec/Psx-auto/main/data/psx_history.json', { cache: 'no-store' }); if (!r.ok) return;
+        const h = await r.json(), from = Date.now() / 1000 - 365 * 86400;
+        Object.entries(h).forEach(([sym, rows]) => {
+          const s = dbFind(sym); if (!s) return;
+          const m = new Map();
+          rows.forEach(([d, C, V]) => { const t = dbDate(d); m.set(dbKey(t), [t, C, V]); });
+          (EOD[sym] || []).forEach(x => m.set(dbKey(x[0]), x));
+          EOD[sym] = [...m.values()].sort((a, b) => a[0] - b[0]); idbSet(sym, EOD[sym]);
+          applyEOD(s);
+          const yr = rows.filter(x => dbDate(x[0]) >= from);
+          if (yr.length) { s.w52High = Math.max(...yr.map(x => x[3])); s.w52Low = Math.min(...yr.map(x => x[4])); }
+        });
+        try { localStorage.setItem('psx_hist_v1', '1'); } catch (e) {}
+        saveCache(); renderAll(); computeAlerts();
+      } catch (e) {}
+    }
+    idbLoadAll().then(o => { Object.assign(EOD, o); applyBundledClose(); { const p = state.stocks.find(x => x.sym === 'PINL'); if (p) { syncFromFin(p); renderAll(); } } loadHistory().then(loadDailyFile); setInterval(loadDailyFile, 15 * 60000); state.stocks.forEach(s => { if ((EOD[s.sym] || []).length > 1) applyEOD(s); }); renderAll(); computeAlerts(); if ((EOD[state.selected] || []).length < 61) fetchEOD(state.selected).then(ok => ok && renderAll()); });
 
     // ---- Phase 3: financial statements, dividend calendar, reminders ----
     let FIN = ld('psx_fin_v1', {});
+    // Premier Insurance, PSX company page. np and rev (net premium) in PKR bn; 2022 rev derived from PSX net margin
+    [[2022, .288, -.190265, -3.76], [2023, .314859, .007938, .16], [2024, .269732, .06906, 1.37], [2025, .274223, .122666, 2.43]].forEach(([y, rev, np, eps]) => {
+      const a = FIN.PINL = FIN.PINL || [];
+      if (!a.some(z => z.y === y)) { a.push({ y, rev, np, eps, dps: 0, eq: 0, as: 0, debt: 0, ca: 0, cl: 0, src: 'psx' }); a.sort((p, q) => p.y - q.y); }
+    });
     const saveFin = () => { try { localStorage.setItem('psx_fin_v1', JSON.stringify(FIN)); } catch (e) {} };
     function syncFromFin(st) {
       const a = FIN[st.sym] || []; if (!a.length) return; const l = a[a.length - 1];
@@ -2332,8 +2363,12 @@
       if (l.eq > 0 && l.np > 0) { st.roe = l.np / l.eq * 100; if (l.eps > 0) st.bvps = l.eq * l.eps / l.np; }
       if (st.eps > 0 && st.w52High > 0) st.pending = false;
     }
+    { const p = state.stocks.find(x => x.sym === 'PINL'); if (p) syncFromFin(p); }
     function showFinRatios(st) {
       const a = FIN[st.sym] || [], el = document.getElementById('finRatios');
+      let qn = document.getElementById('pinlQ');
+      if (!qn) { qn = document.createElement('div'); qn.id = 'pinlQ'; qn.style.cssText = 'font-size:12px;line-height:1.7;margin-top:8px'; el.after(qn); }
+      qn.innerHTML = st.sym !== 'PINL' ? '' : 'Quarterly profit after tax (PKR 000) / EPS:<br>Q3 2025: 61,534 / 1.22<br>Q1 2026: 94,754 / 1.87<br>Q2 2026: (37,322) / (0.74)<br>Q3 2026: 68,722 / 1.36<br>⚠ EPS is not restated for the 2026 rights or bonus shares.';
       if (!a.length) { el.textContent = 'Enter statements from the annual report to unlock margins, growth, ROA, leverage and liquidity.'; return; }
       const l = a[a.length - 1], f = a[0], pc = (p, q) => q > 0 ? (p / q * 100).toFixed(1) + '%' : 'n/a', x = (p, q) => q > 0 ? (p / q).toFixed(2) + 'x' : 'n/a';
       const cg = (u, v) => a.length > 1 && v > 0 && u > 0 ? ((Math.pow(u / v, 1 / (l.y - f.y)) - 1) * 100).toFixed(1) + '%' : 'n/a';
@@ -3563,21 +3598,78 @@
     add(h > hPrev, 5, 'momentum rising');
     add(m1 > 0 && m1 < 25, 10, '1-month +' + m1.toFixed(1) + '%');
     add(m3 > 0, 10, '3-month +' + m3.toFixed(1) + '%');
-    add(vr > 1.2, 10, 'volume ' + vr.toFixed(1) + 'x normal');
+    add(vr > 1.2 && px > c[n - 5], 10, 'rising on ' + vr.toFixed(1) + 'x volume');
+    if (!s200) pts = Math.round(pts * 100 / 90);
+    const move = avg(c.slice(-15).slice(1).map((x, i) => Math.abs(x - c[n - 14 + i]))); // average daily close-to-close move
+    const stop = px - 2.5 * move, risk = (px - stop) / px * 100;
+    const jump = c.slice(-63).some((x, i, a) => i && Math.abs(x / a[i - 1] - 1) > 0.11);
     const stage = px > s20 && s20 > s50 ? 'Bullish' : px > s20 && h > 0 ? 'Turning bullish' : 'Not yet bullish';
-    return { pts, why, px, rsi, stage, support: Math.min(...c.slice(-20)), high: Math.max(...c.slice(-63)) };
+    return { pts, why, px, rsi, stage, stop, risk, jump, noLong: !s200, support: Math.min(...c.slice(-20)), high: Math.max(...c.slice(-63)) };
+  }
+
+  // Daily technical summary in the style of Investing.com. bars: [date, high, low, close]
+  function summary(bars) {
+    if (!bars || bars.length < 60) return null;
+    const H = bars.map(b => b[1]), L = bars.map(b => b[2]), C = bars.map(b => b[3]), n = C.length - 1;
+    const last = (a, k) => a.slice(-k), hi = (i, k) => Math.max(...H.slice(i - k + 1, i + 1)), lo = (i, k) => Math.min(...L.slice(i - k + 1, i + 1));
+    let mb = 0, ms = 0, ib = 0, is = 0;
+    [5, 10, 20, 50, 100, 200].forEach(k => { if (C.length >= k) [avg(last(C, k)), ema(C, k)[n]].forEach(m => C[n] > m ? mb++ : ms++); });
+    const vote = (v, buy, sell) => { if (v > buy) ib++; else if (v < sell) is++; };
+    const wilder = (a, k) => { let e = avg(a.slice(0, k)); return a.map((x, i) => i < k ? e : (e = (e * (k - 1) + x) / k)); };
+    const d = C.map((c, i) => i ? c - C[i - 1] : 0).slice(1), up = wilder(d.map(x => Math.max(x, 0)), 14), dn = wilder(d.map(x => Math.max(-x, 0)), 14);
+    const rsi = up.map((u, i) => u + dn[i] ? 100 * u / (u + dn[i]) : 50);
+    vote(rsi[rsi.length - 1], 55, 45);
+    const rs = (i, k) => { const h = hi(i, k), l = lo(i, k); return h > l ? 100 * (C[i] - l) / (h - l) : 50; };
+    vote(avg([0, 1, 2, 3, 4, 5].map(j => rs(n - j, 9))), 55, 45); // STOCH(9,6)
+    const w = last(rsi, 14), wl = Math.min(...w), wh = Math.max(...w), sr = wh > wl ? 100 * (w[13] - wl) / (wh - wl) : 50;
+    if (sr > 55 && sr <= 80) ib++; else if (sr < 45 && sr >= 20) is++;
+    const e12 = ema(C, 12), e26 = ema(C, 26); vote(e12[n] - e26[n], 0, 0);
+    const tr = [], pm = [], mm = [];
+    for (let i = 1; i <= n; i++) { const u = H[i] - H[i - 1], v = L[i - 1] - L[i]; tr.push(Math.max(H[i] - L[i], Math.abs(H[i] - C[i - 1]), Math.abs(L[i] - C[i - 1]))); pm.push(u > v && u > 0 ? u : 0); mm.push(v > u && v > 0 ? v : 0); }
+    const t = wilder(tr, 14), p = wilder(pm, 14), m = wilder(mm, 14);
+    const dx = p.map((x, i) => x + m[i] ? 100 * Math.abs(x - m[i]) / (x + m[i]) : 0), adx = wilder(dx, 14)[n - 1];
+    if (adx > 20) vote(p[n - 1] - m[n - 1], 0, 0);
+    const wr = rs(n, 14) - 100; if (wr > -45 && wr <= -20) ib++; else if (wr < -55 && wr >= -80) is++;
+    const tp = C.map((c, i) => (H[i] + L[i] + c) / 3), tw = last(tp, 14), ta = avg(tw), md = avg(tw.map(x => Math.abs(x - ta)));
+    vote(md ? (tp[n] - ta) / (0.015 * md) : 0, 50, -50);
+    const ph = hi(n - 1, 14), pl = lo(n - 1, 14); vote(H[n] > ph ? H[n] - ph : L[n] < pl ? L[n] - pl : 0, 0, 0);
+    const uo = k => { let bp = 0, rg = 0; for (let i = n - k + 1; i <= n; i++) { const l = Math.min(L[i], C[i - 1]); bp += C[i] - l; rg += Math.max(H[i], C[i - 1]) - l; } return rg ? bp / rg : 0.5; };
+    vote(100 * (4 * uo(7) + 2 * uo(14) + uo(28)) / 7, 50, 45);
+    vote(C[n] / C[n - 12] - 1, 0, 0);
+    const e13 = ema(C, 13)[n]; vote(H[n] + L[n] - 2 * e13, 0, 0);
+    const net = (mb - ms + ib - is) / ((mb + ms + ib + is) || 1);
+    const label = net > 0.5 ? 'Strong Buy' : net > 0.15 ? 'Buy' : net >= -0.15 ? 'Neutral' : net >= -0.5 ? 'Sell' : 'Strong Sell';
+    return { label, net, mb, ms, ib, is, date: bars[n][0] };
+  }
+
+  async function highLow() {
+    const base = 'https://raw.githubusercontent.com/fahadrehman1983-spec/Psx-auto/main/data/';
+    const get = async f => { try { const r = await fetch(base + f, { cache: 'no-store' }); return r.ok ? await r.json() : {}; } catch (e) { return {}; } };
+    const [hist, daily] = await Promise.all([get('psx_history.json'), get('psx_daily.json')]), out = {};
+    const put = (sym, date, h, l, c) => (out[sym] = out[sym] || new Map()).set(date, [date, h, l, c]);
+    Object.entries(hist).forEach(([sym, rows]) => rows.forEach(([d, c, v, h, l]) => put(sym, d, h, l, c)));
+    Object.entries(daily).forEach(([d, rows]) => Object.entries(rows).forEach(([sym, [h, l, c]]) => put(sym, d, h, l, c)));
+    Object.keys(out).forEach(k => out[k] = [...out[k].values()].sort((a, b) => a[0].localeCompare(b[0])));
+    return out;
   }
 
   function show() {
     const sec = $('pkSec').value, used = {};
-    const list = results.filter(r => r.stage !== 'Not yet bullish' && (!sec || r.sector === sec))
-      .sort((a, b) => b.pts - a.pts)
+    const ca = $('pkCA').value.toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
+    const out = results.filter(r => ca.includes(r.sym) || r.jump).map(r => r.sym);
+    $('pkEx').textContent = out.length ? 'Left out for a corporate action or large price jump: ' + out.join(', ') : '';
+    const list = results.filter(r => r.stage !== 'Not yet bullish' && !ca.includes(r.sym) && !r.jump && !r.weak && !(r.tech && r.tech.net < -0.15) && (!sec || r.sector === sec))
+      .sort((a, b) => (b.pts + (b.tech ? 30 * b.tech.net : 0)) - (a.pts + (a.tech ? 30 * a.tech.net : 0)) || (b.f || 0) - (a.f || 0) || a.sym.localeCompare(b.sym))
       .filter(r => sec || (used[r.sector] = (used[r.sector] || 0) + 1) <= 2).slice(0, 5);
     $('pkOut').innerHTML = list.map((r, i) => `<div style="border-top:1px solid var(--border);padding:10px 0">
       <div style="display:flex;justify-content:space-between;gap:8px"><strong data-go="${r.sym}" style="cursor:pointer;color:var(--accent)">${i + 1}. ${r.sym}</strong><span class="mono">${r.pts}/100</span></div>
       <div style="font-size:12px;color:var(--muted)">${r.sector}</div>
       <div style="font-size:13px"><span class="${r.stage === 'Bullish' ? 'pos' : ''}">${r.stage}</span>. Close ${r.px.toFixed(2)}, 20-day low ${r.support.toFixed(2)}, 3-month high ${r.high.toFixed(2)}</div>
-      <div style="font-size:12px">${r.why.join(', ')}</div></div>`).join('') || (scanned ? '<div>No stock here passes the bullish test right now.</div>' : '');
+      <div style="font-size:12px">${r.why.join(', ')}</div>
+      <div style="font-size:13px;margin:4px 0"><a href="https://dps.psx.com.pk/company/${encodeURIComponent(r.sym)}#announcements" target="_blank" rel="noopener" style="color:var(--accent)">Check ${r.sym} announcements and payouts ↗</a></div>
+      <div style="font-size:12px">${r.tech ? `Daily technicals (${r.tech.date}): <b>${r.tech.label}</b>. Averages ${r.tech.mb} buy / ${r.tech.ms} sell, indicators ${r.tech.ib} buy / ${r.tech.is} sell` : 'Daily technicals: no high-low history (run the backfill)'}</div>
+      <div style="font-size:12px">Stop ${r.stop.toFixed(2)} (${r.risk.toFixed(1)}% risk). Fundamentals: ${r.f == null ? 'not loaded' : r.f + '/100'}</div>
+      ${r.jump ? '<div style="font-size:12px">⚠ Large price jump: check for a dividend or bonus adjustment</div>' : ''}${r.noLong ? '<div style="font-size:12px">⚠ Under 200 days of history</div>' : ''}</div>`).join('') || (scanned ? '<div>No stock here passes the bullish test right now.</div>' : '');
   }
 
   async function run() {
@@ -3590,10 +3682,18 @@
       const groups = {};
       state.stocks.filter(s => s.price > 0 && s.sector && s.sector !== 'Other').forEach(s => (groups[s.sector] = groups[s.sector] || []).push(s));
       const vol = s => vols.get(s.sym) || s.vol || 0;
-      const cand = Object.values(groups).flatMap(g => g.sort((x, y) => vol(y) - vol(x)).slice(0, 5));
+      const cand = Object.values(groups).flatMap(g => g.sort((x, y) => vol(y) - vol(x)).slice(0, 10));
       total = cand.length;
       if (!total) throw new Error('no sector data. Check ⚙ Data Proxy and try again');
       $('pkSec').length = 1; Object.keys(groups).sort().forEach(k => $('pkSec').add(new Option(k, k)));
+      let mkt = 'KSE-100 trend could not be checked.';
+      try {
+        const k = await psxText('https://dps.psx.com.pk/timeseries/eod/KSE100', x => /\[\s*\d{9,13}\s*,/.test(x), 15000);
+        const p = [...(k || '').matchAll(/\[\s*(\d{9,13})\s*,\s*"?([\d.]+)/g)].map(m => [+m[1], +m[2]]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+        if (p.length >= 50) mkt = p[p.length - 1] > avg(p.slice(-50)) ? 'KSE-100 is above its 50-day average.' : '⚠ KSE-100 is below its 50-day average: treat every pick as higher risk.';
+      } catch (e) {}
+      $('pkMkt').textContent = mkt;
+      const hl = await highLow();
       let next = 0, failed = 0;
       const worker = async () => {
         while (next < cand.length) {
@@ -3602,7 +3702,8 @@
             const old = EOD[s.sym], last = old && old[old.length - 1][0];
             const fresh = last && Date.now() - (last > 1e12 ? last : last * 1000) < 864e5;
             if (!fresh && !(await fetchEOD(s.sym))) failed++;
-            const r = score(EOD[s.sym]); if (r) results.push({ sym: s.sym, sector: s.sector, ...r });
+            const r = score(EOD[s.sym]);
+            if (r) { const q = s.pending ? null : computeScores(s); results.push({ sym: s.sym, sector: s.sector, tech: summary(hl[s.sym]), f: q ? q.f : null, weak: !!q && (q.f < 45 || q.verdict === 'SELL'), ...r }); }
           } catch (e) { failed++; }
           scanned++;
           $('pkMsg').textContent = `Scanned ${scanned} of ${total} stocks in ${Object.keys(groups).length} sectors` + (failed ? `, ${failed} could not refresh` : '');
@@ -3615,6 +3716,15 @@
     b.disabled = false;
   }
   $('pkRun').onclick = run;
+  $('pkAnnGo').onclick = () => {
+    const lines = $('pkAnn').value.split('\n').filter(l => /bonus|right(s)? (issue|share)|split|sub-?division|\d\s*%\s*\(?[BR]\b/i.test(l));
+    const found = state.stocks.filter(s => lines.some(l => new RegExp('(^|[^A-Za-z0-9])' + s.sym + '($|[^A-Za-z0-9])').test(l) || (s.name && s.name.length > 6 && l.toLowerCase().includes(s.name.toLowerCase())))).map(s => s.sym);
+    const all = new Set($('pkCA').value.toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean).concat(found));
+    $('pkCA').value = [...all].join(', '); $('pkCA').onchange();
+    $('pkAnnMsg').textContent = found.length ? 'Added: ' + found.join(', ') : 'No matching symbol found. Add it by hand if needed.';
+  };
+  try { $('pkCA').value = localStorage.getItem('psx_ca') ?? 'PINL'; } catch (e) { $('pkCA').value = 'PINL'; }
+  $('pkCA').onchange = () => { try { localStorage.setItem('psx_ca', $('pkCA').value); } catch (e) {} show(); };
   $('pkSec').onchange = show;
 })();
 </script>
