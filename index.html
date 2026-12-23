@@ -506,6 +506,7 @@
     <!-- Pillar Tabs -->
     <div class="tabs">
       <button class="tab-btn" data-tab="market">Market Live</button>
+      <button class="tab-btn" data-tab="idxchart">Index Charts</button>
       <button class="tab-btn" data-tab="picks">Top 5 Picks</button>
       <button class="tab-btn active" data-tab="fundamentals">1. Fundamentals & Ratios</button>
       <button class="tab-btn" data-tab="technicals">2. AI Technicals & Chart</button>
@@ -530,6 +531,24 @@
       <div class="toggles"><select id="mkScope" aria-label="Stocks to rank"><option value="all">All shares</option><option value="k100">KSE-100 only</option></select><select id="mkBy" aria-label="Rank by"><option value="vol">By volume</option><option value="chg">By price (Rs)</option><option value="pct">By percentage</option></select></div>
       <div id="mkMovers" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px"></div>
     </div><div class="card" id="kse30Results"><h3>KSE-30 results</h3><p style="font-size:12px;color:var(--muted)">From your workbook; KSE-100 2022 and 2023 closes corrected. 2026 is to 21 Dec. Reference only: not part of stock scores.</p><div style="overflow-x:auto"><table style="width:100%;font-size:12px;text-align:right"><tr><th>Year</th><th>KSE-30</th><th>Change</th><th>KSE-100</th><th>Change</th></tr><tr><td>2021</td><td>17,502</td><td>–</td><td>44,596</td><td>–</td></tr><tr><td>2022</td><td>14,836</td><td>-15.2%</td><td>40,420</td><td>-9.4%</td></tr><tr><td>2023</td><td>20,777</td><td>+40.0%</td><td>62,451</td><td>+54.5%</td></tr><tr><td>2024</td><td>36,182</td><td>+74.2%</td><td>115,127</td><td>+84.3%</td></tr><tr><td>2025</td><td>53,303</td><td>+47.3%</td><td>174,054</td><td>+51.2%</td></tr><tr><td>2026 YTD</td><td>48,487</td><td>-9.0%</td><td>–</td><td>–</td></tr></table></div><h4>Fiscal years (July–June)</h4><div style="overflow-x:auto"><table style="width:100%;font-size:12px;text-align:right"><tr><th>FY</th><th>KSE-30</th><th>Change</th></tr><tr><td>FY 2024</td><td>25,282</td><td>–</td></tr><tr><td>FY 2025</td><td>38,154</td><td>+50.9%</td></tr><tr><td>FY 2026</td><td>53,716</td><td>+40.8%</td></tr></table></div><details><summary>21 listed constituents (18 Dec 2026)</summary><div style="overflow-x:auto"><table style="width:100%;font-size:12px;text-align:right"><tr><th>Symbol</th><th>Sector</th><th>Weight</th></tr><tr><td>FFC</td><td>Fertilizer</td><td>12.6%</td></tr><tr><td>UBL</td><td>Commercial Banks</td><td>10.3%</td></tr><tr><td>ENGROH</td><td>Inv. Banks / Inv. Cos.</td><td>7.5%</td></tr><tr><td>MEBL</td><td>Commercial Banks</td><td>6.8%</td></tr><tr><td>HUBC</td><td>Power Generation & Dist.</td><td>5.7%</td></tr><tr><td>OGDC</td><td>Oil & Gas Exploration</td><td>5.5%</td></tr><tr><td>LUCK</td><td>Cement</td><td>5.1%</td></tr><tr><td>HBL</td><td>Commercial Banks</td><td>4.9%</td></tr><tr><td>MARI</td><td>Oil & Gas Exploration</td><td>4.8%</td></tr><tr><td>MCB</td><td>Commercial Banks</td><td>4.6%</td></tr><tr><td>PPL</td><td>Oil & Gas Exploration</td><td>4.1%</td></tr><tr><td>EFERT</td><td>Fertilizer</td><td>3.6%</td></tr><tr><td>SYS</td><td>Technology & Comm.</td><td>3.1%</td></tr><tr><td>NBP</td><td>Commercial Banks</td><td>2.5%</td></tr><tr><td>POL</td><td>Oil & Gas Exploration</td><td>2.4%</td></tr><tr><td>BAFL</td><td>Commercial Banks</td><td>2.4%</td></tr><tr><td>PSO</td><td>Oil & Gas Marketing</td><td>2.3%</td></tr><tr><td>FCCL</td><td>Cement</td><td>1.4%</td></tr><tr><td>MLCF</td><td>Cement</td><td>1.4%</td></tr><tr><td>FATIMA</td><td>Fertilizer</td><td>1.3%</td></tr><tr><td>DGKC</td><td>Cement</td><td>1.2%</td></tr></table></div></details></div></section>
+
+    <section class="tab-panel" id="tab-idxchart"><div class="card" style="min-width:0">
+      <div class="card-title"><span>Index candlestick chart</span><span class="mono" id="icStamp"></span></div>
+      <div class="toggles"><select id="icSym" aria-label="Index"><option value="KSE100">KSE-100</option><option value="KSE30">KSE-30</option></select><select id="icTf" aria-label="Candle size"><option value="d">Daily</option><option value="w">Weekly</option></select><select id="icRange" aria-label="Period"><option value="3">3 months</option><option value="6" selected>6 months</option><option value="12">1 year</option></select></div>
+      <div id="icRead" class="mono" style="font-size:12px;min-height:34px;margin:8px 0"></div>
+      <canvas id="icCanvas" style="width:100%;height:320px;display:block;touch-action:pan-y" role="img" aria-label="Index candlestick chart with support and resistance"></canvas>
+      <div style="font-size:11.5px;color:var(--muted);margin:6px 0">Green dashed: support. Red dashed: resistance. Blue: 20-period average. Amber: 50-period average. Tap a candle for its values.</div>
+      <div id="icNote" style="font-size:12px;color:var(--amber)"></div>
+    </div>
+    <div class="card"><div class="card-title"><span>Support and resistance</span></div><div id="icLevels"></div></div>
+    <div class="card"><div class="card-title"><span>Analysis</span></div><div id="icText" style="font-size:13px;line-height:1.7"></div>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:8px">Calculated from past prices only. For research, not a buy or sell recommendation.</div></div>
+    <div class="card"><details><summary>Add high and low history (optional)</summary>
+      <p style="font-size:12px;color:var(--muted)">PSX's history feed has open and close only. To get full wicks, paste daily rows for the selected index, with a header line naming Date, Open, High, Low and Close (or Price). Investing.com's historical data table has these columns. Saved on this device only.</p>
+      <textarea id="icPaste" rows="4" style="width:100%" placeholder="Date, Price, Open, High, Low"></textarea>
+      <button class="btn-green" id="icImport">Import rows</button> <input type="file" id="icFile" accept=".csv,.txt" aria-label="Choose a CSV file">
+      <div id="icMsg" style="font-size:12px;margin-top:6px"></div></details></div>
+    </section>
 
     <section class="tab-panel" id="tab-picks"><div class="card" style="min-width:0">
       <div class="card-title"><span>Top 5 bullish candidates (weeks to 3 months)</span></div>
@@ -3524,27 +3543,122 @@
     $('mkMovers').innerHTML = table('Leaders by ' + name, top(up, r => r[by])) + table('Losers by ' + name, top(dn, r => by === 'vol' ? r.vol : -r[by]));
   }
 
-  async function index() {
-    if (Date.now() - eodAt > 600000) {
-      const j = await psxJson('https://dps.psx.com.pk/timeseries/eod/KSE100', 12000);
-      if (j && j.data && j.data.length) { eod = j.data.map(x => [+x[0], +x[1]]).sort((a, b) => a[0] - b[0]); eodAt = Date.now(); }
+  // ---- KSE-100 level. Order: PSX intraday series -> PSX indices page -> end-of-day series -> last value saved on this device ----
+  const IDX_KEY = 'psx_kse100_last';
+  let eodBusy = false, seen = []; // seen: readings taken from the indices page, used to draw the line when the series is missing
+  const num = x => parseFloat(String(x == null ? '' : x).replace(/[,%()\s]/g, '').replace('−', '-'));
+
+  // Reads the KSE100 row of the table on dps.psx.com.pk/indices (HTML, or the markdown a reader route returns)
+  function indexRow(txt) {
+    const tabs = /<table[\s>]/i.test(txt)
+      ? [...new DOMParser().parseFromString(txt, 'text/html').querySelectorAll('table')].map(t => [...t.querySelectorAll('tr')].map(r => [...r.children].map(c => c.textContent.trim())))
+      : mdTables(txt);
+    for (const t of tabs) {
+      const h = (t[0] || []).map(x => x.toLowerCase());
+      const at = n => h.findIndex(x => x === n), iCur = h.findIndex(x => x === 'current' || x === 'current index'), iChg = at('change'), iHi = at('high'), iLo = at('low');
+      if (iCur < 0) continue;
+      const r = t.find(c => /^KSE\s?-?100$/i.test((c[0] || '').trim()));
+      if (r && num(r[iCur]) > 0) return { cur: num(r[iCur]), chg: num(r[iChg]), hi: num(r[iHi]), lo: num(r[iLo]) };
     }
-    const j = await psxJson('https://dps.psx.com.pk/timeseries/int/KSE100', 8000);
-    let pts = j && j.data ? j.data.map(x => [+x[0], +x[1]]).filter(x => x[1] > 0).sort((a, b) => a[0] - b[0]) : [];
-    if (pts.length) pts = pts.filter(x => day(x[0]) === day(pts[pts.length - 1][0]));
-    const last = pts.length ? pts[pts.length - 1] : eod[eod.length - 1];
-    if (!last) { $('mkStamp').textContent = 'Index unavailable'; return; }
-    const prior = eod.filter(x => day(x[0]) < day(last[0])), prev = prior.length ? prior[prior.length - 1][1] : 0;
-    $('mkLevel').textContent = fmt(last[1]);
-    if (prev) { const c = last[1] - prev; $('mkChg').className = 'mono ' + cls(c); $('mkChg').textContent = `${c >= 0 ? '▲' : '▼'} ${sign(c)} (${sign(c / prev * 100)}%)`; }
-    $('mkStamp').textContent = (marketState().open ? 'Market open · ' : 'Market closed · ') + 'data ' + (pts.length ? new Date(last[0] * 1000).toLocaleString('en-GB', { timeZone: 'Asia/Karachi', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : day(last[0]));
-    const v = pts.map(x => x[1]);
+    return null;
+  }
+
+  // Backup: the index ticker at the top of the PSX home page ("KSE100 169,811.18 276.78 (0.16%)")
+  function indexTicker(txt) {
+    const plain = /<html|<body/i.test(txt) ? new DOMParser().parseFromString(txt, 'text/html').body.textContent : txt.replace(/\*\*/g, '');
+    const m = /KSE\s?-?100\s*([\d,]+\.\d{2})\s*([-+−]?[\d,]+\.\d{2})\s*\(\s*[-+−]?[\d.]+%\)/.exec(plain);
+    return m && num(m[1]) > 0 ? { cur: num(m[1]), chg: num(m[2]) } : null;
+  }
+
+  // Asks all the live pages at once and takes the first that has the KSE100 level
+  async function indexFromPages() {
+    const one = async (url, read) => {
+      const t = await psxText(url, x => !!read(x), 9000);
+      if (!t) throw new Error('no data');
+      return read(t);
+    };
+    try {
+      return await Promise.any([
+        one('https://dps.psx.com.pk/indices', indexRow),
+        one('https://dps.psx.com.pk/trading-panel', indexRow),
+        one('https://dps.psx.com.pk/', indexTicker)
+      ]);
+    } catch (e) { return null; }
+  }
+
+  // Runs in the background so a slow history download never holds up the current level
+  async function loadEod() {
+    if (eodBusy || Date.now() - eodAt < 600000) return false;
+    eodBusy = true;
+    try {
+      const j = await psxJson('https://dps.psx.com.pk/timeseries/eod/KSE100', 12000);
+      if (j && j.data && j.data.length) { eod = j.data.map(x => [+x[0], +x[1]]).filter(x => x[1] > 0).sort((a, b) => a[0] - b[0]); eodAt = Date.now(); return true; }
+    } finally { eodBusy = false; }
+    return false;
+  }
+
+  function paint(d) {
+    $('mkLevel').textContent = fmt(d.cur);
+    const has = isFinite(d.chg), prev = has ? d.cur - d.chg : 0;
+    $('mkChg').className = 'mono ' + (has ? cls(d.chg) : '');
+    $('mkChg').textContent = has && prev ? `${d.chg >= 0 ? '▲' : '▼'} ${sign(d.chg)} (${sign(d.chg / prev * 100)}%)` : '';
+    $('mkStamp').textContent = d.stamp;
+    $('mkRange').textContent = [d.lo > 0 && d.hi > 0 ? `Day low ${fmt(d.lo)} · high ${fmt(d.hi)}` : '', prev ? `previous close ${fmt(prev)}` : ''].filter(Boolean).join(' · ');
+    const v = d.line || [];
+    let svg = '';
     if (v.length > 1) {
       const lo = Math.min(...v), hi = Math.max(...v), y = n => 56 - (n - lo) / (hi - lo || 1) * 52;
-      $('mkRange').textContent = `Day low ${fmt(lo)} · high ${fmt(hi)}` + (prev ? ` · previous close ${fmt(prev)}` : '');
-      $('mkSpark').innerHTML = `<polyline fill="none" stroke="var(${last[1] >= (prev || v[0]) ? '--green' : '--red'})" stroke-width="2" vector-effect="non-scaling-stroke" points="${v.map((n, i) => (i / (v.length - 1) * 300).toFixed(1) + ',' + y(n).toFixed(1)).join(' ')}"/>`;
+      svg = `<polyline fill="none" stroke="var(${d.cur >= (prev || v[0]) ? '--green' : '--red'})" stroke-width="2" vector-effect="non-scaling-stroke" points="${v.map((n, i) => (i / (v.length - 1) * 300).toFixed(1) + ',' + y(n).toFixed(1)).join(' ')}"/>`;
     }
-    $('mkTrend').innerHTML = [5, 20].map(n => { const b = prior[prior.length - n]; if (!b) return ''; const p = (last[1] / b[1] - 1) * 100; return `${n}-session trend: <span class="${cls(p)}">${p >= 0 ? 'upside' : 'downside'} ${sign(p)}%</span>`; }).join(' &nbsp; ');
+    $('mkSpark').innerHTML = svg;
+    const before = eod.filter(x => day(x[0]) < d.date);
+    $('mkTrend').innerHTML = [5, 20].map(n => { const b = before[before.length - n]; if (!b) return ''; const p = (d.cur / b[1] - 1) * 100; return `${n}-session trend: <span class="${cls(p)}">${p >= 0 ? 'upside' : 'downside'} ${sign(p)}%</span>`; }).join(' &nbsp; ');
+  }
+
+  async function index() {
+    loadEod().then(got => { if (got) tick(); }).catch(() => {});
+    const open = marketState().open ? 'Market open · ' : 'Market closed · ';
+    const when = t => new Date(t).toLocaleString('en-GB', { timeZone: 'Asia/Karachi', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const dayNow = day(Date.now() / 1000);
+    let d = null;
+
+    const j = await psxJson('https://dps.psx.com.pk/timeseries/int/KSE100', 8000);
+    let pts = j && Array.isArray(j.data) ? j.data.map(x => [+x[0], +x[1]]).filter(x => x[1] > 0).sort((a, b) => a[0] - b[0]) : [];
+    if (pts.length) {
+      const last = pts[pts.length - 1], date = day(last[0]);
+      pts = pts.filter(x => day(x[0]) === date);
+      // While the market is open an old series is not "live", so fall through to the indices page
+      if (date === dayNow || !marketState().open) {
+        const prior = eod.filter(x => day(x[0]) < date), prev = prior.length ? prior[prior.length - 1][1] : 0;
+        const v = pts.map(x => x[1]);
+        d = { cur: last[1], chg: prev ? last[1] - prev : NaN, hi: Math.max(...v), lo: Math.min(...v), line: v, date, stamp: open + 'data ' + when(last[0] * 1000) };
+      }
+    }
+
+    if (!d) {
+      const r = await indexFromPages();
+      if (r) {
+        if (seen.length && seen[0].date !== dayNow) seen = [];
+        if (marketState().open && (!seen.length || seen[seen.length - 1].cur !== r.cur)) seen.push({ date: dayNow, cur: r.cur });
+        d = Object.assign(r, { line: seen.map(x => x.cur), date: dayNow, stamp: open + 'PSX website, read ' + when(Date.now()) });
+      }
+    }
+
+    if (!d && eod.length) {
+      const last = eod[eod.length - 1], date = day(last[0]), prior = eod.filter(x => day(x[0]) < date);
+      d = { cur: last[1], chg: prior.length ? last[1] - prior[prior.length - 1][1] : NaN, date, stamp: 'NOT LIVE · close of ' + date };
+    }
+
+    if (d) {
+      paint(d);
+      try { localStorage.setItem(IDX_KEY, JSON.stringify({ cur: d.cur, chg: d.chg, date: d.date, at: Date.now() })); } catch (e) {}
+      return;
+    }
+
+    let saved = null; try { saved = JSON.parse(localStorage.getItem(IDX_KEY) || 'null'); } catch (e) {}
+    if (saved && saved.cur > 0) paint({ cur: saved.cur, chg: saved.chg == null ? NaN : saved.chg, date: saved.date, stamp: 'NOT LIVE · saved ' + when(saved.at) });
+    else $('mkStamp').textContent = 'Index unavailable';
+    $('mkRange').textContent = 'Could not refresh the index. Routes: ' + routeReport();
   }
 
   async function board() {
@@ -3729,11 +3843,238 @@
 })();
 </script>
 <script>
+// ================= Index candlestick charts: KSE-100 and KSE-30 =================
+(function () {
+  const $ = id => document.getElementById(id);
+  const KEY = 'psx_idx_ohlc_v2'; // v2: rows saved by the first importer may carry wrong dates
+  // Built-in KSE-100 daily history {date: [open, high, low, close]} from Investing.com
+  const SEED = { KSE100: {"2026-12-21":[169294.47,169402.19,167160.57,167273.37],"2026-12-18":[169012.68,169403.99,168550.63,169085.76],"2026-12-17":[169771.43,169976.12,167656.83,168899.44],"2026-12-16":[170398.05,171010.34,169709.02,169811.19],"2026-12-15":[170444.36,170948.38,169984.79,170163.53],"2026-12-14":[170941.19,171359.27,170178.69,170202.89],"2026-12-11":[170635.44,170756.1,169849.22,170407.69],"2026-12-10":[172117.05,172344.59,170460.75,170560.77],"2026-12-09":[172461.41,172461.41,171159.31,171934.69],"2026-12-08":[172449.03,172928.67,171552.85,171657.92],"2026-12-07":[168976.35,172296.64,168976.35,171835.65],"2026-12-04":[173223.96,173964.25,172601.42,173789.31],"2026-12-03":[175491.28,175491.28,173806.99,174242.8],"2026-12-02":[177663.14,177930.61,176979.65,177094.88],"2026-12-01":[176993.09,177776.29,176993.09,177581.48],"2026-11-30":[178084.77,178344.68,176561.26,176739.16],"2026-11-27":[178058.29,178073.03,177305.99,177663.9],"2026-11-26":[178227.54,178374.48,177781.83,178060.69],"2026-11-25":[178879.9,178917.92,178106.73,178121.25],"2026-11-24":[178630.64,179077.52,178113.8,178542.28],"2026-11-23":[177780.49,178746.45,177357.46,177473.86],"2026-11-20":[176804.94,178067.43,176212.76,177382.57],"2026-11-19":[176596.78,177929.61,176596.78,176772.19],"2026-11-18":[177575.2,177719.05,176053.64,176294.33],"2026-11-17":[179154.41,179450.96,177371.14,177517.74],"2026-11-16":[178315.62,179692.98,178065.73,178182.95],"2026-11-13":[176967.6,179284.34,176865.05,177873.88],"2026-11-12":[179528.53,180310.45,177271.61,177373.76],"2026-11-11":[179644.62,180769.22,178642.36,179083.8],"2026-11-10":[176273.72,179424.04,176273.72,179335.24],"2026-11-06":[174329.77,174369.2,172809.89,173886.69],"2026-11-05":[174474.3,176604.52,174291.26,175379.87],"2026-11-04":[168355.26,172287.0,168355.26,172013.48],"2026-11-03":[167308.66,168469.78,167308.66,168018.87],"2026-11-02":[166397.49,166989.76,165585.42,166564.07],"2026-10-30":[167338.73,167338.73,166326.7,166409.25],"2026-10-29":[166055.18,167483.48,165907.29,167193.44],"2026-10-28":[164690.38,166100.34,164355.83,165736.76],"2026-10-27":[163545.7,164787.67,163545.7,164467.2],"2026-10-26":[162335.0,163477.09,161250.07,163038.47],"2026-10-23":[163869.45,163966.86,162292.44,162374.88],"2026-10-22":[166180.32,166180.32,163782.42,163924.32],"2026-10-21":[165549.65,166242.43,164731.91,165930.99],"2026-10-20":[166076.58,166425.56,165111.14,165151.64],"2026-10-19":[166321.34,166698.46,165918.35,165966.09],"2026-10-16":[165991.15,166708.36,165956.51,166419.72],"2026-10-15":[165800.74,166877.02,165613.12,166186.17],"2026-10-14":[164849.55,165629.35,164060.34,165417.51],"2026-10-13":[165421.3,166070.48,164773.67,164776.44],"2026-10-12":[166149.77,166988.32,165168.5,165124.41],"2026-10-09":[167699.45,168134.13,166837.73,167089.28],"2026-10-08":[168852.99,169486.6,167449.88,167441.91],"2026-10-07":[168837.4,169271.99,168065.87,168580.41],"2026-10-06":[166080.04,168626.18,165651.68,168460.11],"2026-10-05":[167918.37,167918.37,165764.21,165867.32],"2026-10-02":[168638.69,168854.47,167685.43,168155.49],"2026-10-01":[170541.27,170688.38,168567.79,168636.85],"2026-09-30":[170041.98,171492.53,169872.14,169969.33],"2026-09-29":[170802.1,170944.35,169538.23,169600.41],"2026-09-28":[170991.13,171126.52,170120.5,170425.62],"2026-09-25":[170665.29,171159.73,169890.56,170765.22],"2026-09-24":[172419.33,172491.17,170418.38,170498.95],"2026-09-23":[171843.51,172762.41,171843.51,172232.51],"2026-09-22":[171372.29,171680.74,170866.94,171402.08],"2026-09-21":[171412.81,171732.62,170902.76,171153.17],"2026-09-18":[169399.99,171036.72,169399.99,170884.59],"2026-09-17":[168772.04,169576.52,168222.92,169043.2],"2026-09-16":[169151.9,169382.01,167849.7,168021.8],"2026-09-15":[169301.32,169988.12,169189.3,169392.33],"2026-09-14":[169830.11,170437.73,167441.64,167970.66],"2026-09-11":[167748.92,170764.8,166141.18,170511.86],"2026-09-10":[171913.18,171945.84,168471.78,168865.04],"2026-09-09":[172875.7,173174.19,171801.67,171943.6],"2026-09-08":[173504.31,173736.2,171490.63,172642.16],"2026-09-07":[175353.67,175353.67,173603.75,173636.08],"2026-09-04":[175232.7,175418.29,174515.39,175328.82],"2026-09-03":[175149.24,175796.25,174893.68,174929.69],"2026-09-02":[175519.88,175841.83,174562.88,174776.6],"2026-09-01":[177353.62,177800.28,176375.01,176466.99],"2026-08-31":[177616.96,178138.69,176944.91,176975.68],"2026-08-28":[177575.22,178042.78,177165.27,177696.51],"2026-08-27":[178012.4,178650.02,177196.29,177322.78],"2026-08-25":[177451.26,177775.71,176577.14,177370.71],"2026-08-24":[177773.0,178122.88,176735.57,176966.69],"2026-08-21":[177093.81,177583.36,176110.76,177166.52],"2026-08-20":[177266.9,178291.37,176156.57,176591.77],"2026-08-19":[178072.42,178942.31,176638.11,176846.36],"2026-08-18":[180602.44,180602.44,177866.04,177955.51],"2026-08-17":[180879.22,181158.87,180281.75,180502.45],"2026-08-13":[180761.33,181433.86,180035.92,180104.61],"2026-08-12":[179931.01,180901.27,179920.1,180311.22],"2026-08-11":[181017.29,181017.29,179778.99,179846.68],"2026-08-10":[181989.96,182347.51,180820.23,181310.28],"2026-08-07":[181647.27,181647.27,180620.08,181430.02],"2026-08-06":[180713.62,182007.04,180626.93,181776.6],"2026-08-05":[179216.2,180202.39,178512.09,180014.93],"2026-08-04":[178716.2,178768.83,177043.1,177083.22],"2026-08-03":[178460.72,178985.95,177759.88,178200.02],"2026-07-31":[176405.33,177108.67,175934.99,176094.12],"2026-07-30":[175141.64,176234.29,174612.15,175547.98],"2026-07-29":[176935.03,176935.03,175631.74,176042.99],"2026-07-28":[179104.12,179123.01,177434.96,177623.88],"2026-07-27":[175600.3,178588.34,175153.17,178262.34],"2026-07-24":[171166.51,172718.67,169512.88,171021.2],"2026-07-23":[174494.37,175237.6,171655.09,171739.45],"2026-07-22":[175863.78,176255.64,174104.07,174429.93],"2026-07-21":[176930.75,178370.46,176062.7,176133.57],"2026-07-20":[174419.42,176129.35,173636.46,175927.74],"2026-07-17":[178185.46,178694.49,175790.63,175802.79],"2026-07-16":[175672.34,178431.74,175672.34,178123.57],"2026-07-15":[173870.27,176701.38,173870.27,175285.78],"2026-07-14":[178112.05,178112.05,173349.42,173518.82],"2026-07-13":[180125.79,181148.27,179448.52,179927.05],"2026-07-10":[181880.55,183477.57,181880.55,182241.78],"2026-07-09":[180064.79,182276.81,179411.36,181259.68],"2026-07-08":[184405.87,185215.56,179504.35,181629.37],"2026-07-07":[188012.67,188126.68,186189.21,186255.55],"2026-07-06":[185910.39,187546.36,185910.39,187454.69],"2026-07-03":[184830.9,185668.66,184462.65,185372.21],"2026-07-02":[184840.57,185890.53,184214.8,184520.96],"2026-07-01":[180733.46,184233.58,180565.84,184050.1],"2026-06-30":[179020.11,180150.41,179020.11,180301.7],"2026-06-29":[179457.85,180272.02,178331.0,178414.8],"2026-06-24":[178115.36,179919.27,177931.32,179571.27],"2026-06-23":[179307.69,179405.56,177674.37,177692.92],"2026-06-22":[180146.06,180507.82,178337.14,178471.87],"2026-06-19":[181585.16,182185.87,177836.16,178922.76],"2026-06-18":[181087.38,181869.34,181045.34,181398.22],"2026-06-17":[181282.13,181357.7,179564.17,180511.02],"2026-06-16":[178182.08,180503.55,177741.47,180392.98],"2026-06-15":[176814.49,177176.73,175085.79,177039.83],"2026-06-12":[171562.23,173093.46,170946.54,172399.9],"2026-06-11":[168877.78,170138.19,168682.25,169703.6],"2026-06-10":[169734.3,170729.57,169346.38,169427.44],"2026-06-09":[170442.15,171022.94,170250.27,170330.56],"2026-06-08":[169254.14,169360.55,168432.46,168953.71],"2026-06-05":[171651.48,172102.91,170254.65,170478.94],"2026-06-04":[170598.48,171455.77,170563.41,171175.51],"2026-06-03":[170462.91,171624.45,169790.34,170190.64],"2026-06-02":[170615.48,171856.36,170248.47,171021.77],"2026-06-01":[174157.61,174171.64,170396.85,170600.2],"2026-05-29":[172118.01,174106.35,171545.47,173962.82],"2026-05-25":[170747.29,171920.81,170161.66,171725.29],"2026-05-22":[169539.16,169624.78,167480.67,167844.25],"2026-05-21":[166638.56,168869.18,166638.56,168514.45],"2026-05-20":[163514.39,165081.7,162895.74,164831.42],"2026-05-19":[163033.72,164309.65,162563.58,162896.68],"2026-05-18":[164799.35,164939.09,161613.51,161805.02],"2026-05-15":[166890.04,166924.48,165291.53,165596.07],"2026-05-14":[167979.49,168528.87,166398.9,166498.84],"2026-05-13":[169038.94,169687.29,167329.34,167451.14],"2026-05-12":[170758.15,171571.56,168823.32,168916.22],"2026-05-11":[170279.54,171304.11,169583.45,170506.31],"2026-05-08":[171465.06,172287.46,170393.12,171115.82],"2026-05-07":[172548.87,173274.54,171541.04,172894.28],"2026-05-06":[167389.07,172088.58,167354.44,171704.76],"2026-05-05":[162616.21,164920.35,162532.99,164742.47],"2026-05-04":[164713.27,167245.54,163417.84,163948.94],"2026-04-30":[164357.47,164357.47,160391.19,162994.17],"2026-04-29":[168863.86,169686.03,165391.47,165823.88],"2026-04-28":[168221.05,169313.91,168170.74,168412.23],"2026-04-27":[170553.99,171306.62,169268.33,169497.36],"2026-04-24":[168045.69,171641.33,166380.72,170672.04],"2026-04-23":[171561.74,171561.74,168416.02,169173.38],"2026-04-22":[173343.4,173452.66,171254.82,171579.31],"2026-04-21":[173405.57,175298.12,172837.8,173155.79],"2026-04-20":[172249.26,174523.76,169226.56,172196.7],"2026-04-17":[171064.39,174404.03,170758.26,173939.01],"2026-04-16":[170006.75,170899.16,168941.31,169911.95],"2026-04-15":[169403.08,170640.26,168182.98,168519.94],"2026-04-14":[163416.54,165763.81,163416.54,165634.85],"2026-04-13":[161837.71,163612.12,160158.92,160591.33],"2026-04-10":[166221.33,168290.29,166221.33,167191.38],"2026-04-09":[166382.34,166962.17,161993.0,165517.51],"2026-04-08":[164594.39,165924.14,162956.77,165811.01],"2026-04-07":[150613.25,152013.05,149129.41,151673.46],"2026-04-06":[150272.88,151875.02,147771.36,151207.82],"2026-04-03":[149093.61,152103.63,148796.55,150398.71],"2026-04-02":[152040.53,152272.64,150022.44,152011.26],"2026-04-01":[151262.77,157347.18,151262.77,155511.57],"2026-03-31":[147743.68,150225.63,147743.68,148743.32],"2026-03-30":[151813.61,151813.61,144656.97,146842.97],"2026-03-27":[153041.83,153660.89,151457.95,151707.52],"2026-03-26":[157571.13,157591.24,152668.08,152907.97],"2026-03-25":[155359.94,158586.09,155199.71,158313.45],"2026-03-24":[157190.07,157442.68,153382.01,153966.36],"2026-03-19":[152698.52,153322.97,150728.18,152740.38],"2026-03-18":[150562.73,154684.45,150284.26,154292.26],"2026-03-17":[150067.9,151503.47,148509.05,150016.16],"2026-03-16":[153581.45,153943.7,148747.72,149178.66],"2026-03-13":[154202.92,155002.11,152780.79,153866.17],"2026-03-12":[154679.71,157080.29,153503.7,154421.43],"2026-03-11":[157206.97,158624.52,155652.36,155858.48],"2026-03-10":[156209.07,158354.13,155294.66,156177.12],"2026-03-09":[150174.1,150174.1,144119.44,146480.15],"2026-03-06":[161435.83,161435.83,157072.65,157496.1],"2026-03-05":[156310.7,161476.85,156250.29,161210.68],"2026-03-04":[157322.45,157962.48,154790.74,155777.21],"2026-03-03":[151258.86,158217.01,151258.86,157132.1],"2026-03-02":[152717.47,159328.6,151747.96,151973.0],"2026-02-27":[167718.12,169379.97,165811.88,168062.17],"2026-02-26":[164815.44,169374.27,162953.64,168893.09],"2026-02-25":[167607.55,168191.65,164229.36,164626.29],"2026-02-24":[167685.83,169237.51,163907.59,166258.55],"2026-02-23":[172962.96,174336.86,166886.63,167691.08],"2026-02-20":[172716.15,174148.33,169592.53,173169.71],"2026-02-19":[179279.74,179279.74,171647.34,172170.29],"2026-02-18":[174328.61,178974.17,174328.61,178853.1],"2026-02-17":[174783.15,176131.35,171693.4,173150.42],"2026-02-16":[179926.88,179969.23,173574.26,174453.94],"2026-02-13":[180577.78,180832.66,178237.14,179603.73],"2026-02-12":[182700.32,182757.09,178725.25,180512.65],"2026-02-11":[182739.72,183801.71,182054.65,183049.81],"2026-02-10":[183101.94,183216.67,181499.29,182153.55],"2026-02-09":[185027.17,185650.6,180992.8,182340.38],"2026-02-06":[188023.6,188036.31,183547.29,184129.58],"2026-02-04":[187193.29,188312.21,187018.69,187832.08],"2026-02-03":[185555.89,187518.79,185545.93,186900.74],"2026-02-02":[184441.93,185611.73,182792.4,185057.83],"2026-01-30":[183166.67,186619.52,182347.48,184174.49],"2026-01-29":[188686.06,188923.4,181961.15,182338.12],"2026-01-28":[188901.75,189183.88,188179.51,188380.39],"2026-01-27":[188775.66,189521.32,187538.23,188202.86],"2026-01-26":[189788.68,191032.73,188268.39,188587.66],"2026-01-23":[187926.5,189566.64,186637.57,189166.83],"2026-01-22":[187391.54,188106.82,186825.62,187688.16],"2026-01-21":[189095.63,189523.43,186626.85,187033.27],"2026-01-20":[188579.17,188958.38,187192.02,188621.78],"2026-01-19":[186151.24,187882.05,186127.35,187761.69],"2026-01-16":[182559.69,185208.98,182559.69,185098.83],"2026-01-15":[183073.46,183717.54,180783.63,181456.34],"2026-01-14":[184400.82,184726.6,182369.87,182569.82],"2026-01-13":[182702.06,184304.87,180589.95,183951.51],"2026-01-12":[184045.17,184439.07,182303.56,182384.15],"2026-01-09":[185700.13,186180.32,183700.84,184409.67],"2026-01-08":[186998.48,187905.17,185199.37,185543.01],"2026-01-07":[185845.57,187015.12,184896.71,186518.72],"2026-01-06":[183121.45,185481.45,181182.07,185062.11],"2026-01-05":[179535.47,183964.37,179535.47,182408.24],"2026-01-02":[177030.01,179467.84,176709.52,179034.93],"2026-01-01":[174437.7,176658.39,174437.7,176355.49],"2025-12-31":[174791.31,175232.9,173564.33,174054.32]} };
+  const fmt = v => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const num = x => parseFloat(String(x == null ? '' : x).replace(/[,%\s"]/g, '').replace('−', '-'));
+  const dayOf = t => new Date((t > 1e12 ? t : t * 1000) + 5 * 3600e3).toISOString().slice(0, 10);
+  const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+  let store = {}; try { store = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {} // {SYM: {date: [o,h,l,c]}} real high/low rows
+  const eod = {}, eodAt = {}, today = {};
+  let view = [], levels = { sup: [], res: [] }, loading = false, again = false;
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+  const active = () => $('tab-idxchart').classList.contains('active');
+
+  function indexRow(txt, sym) {
+    const tabs = /<table[\s>]/i.test(txt)
+      ? [...new DOMParser().parseFromString(txt, 'text/html').querySelectorAll('table')].map(t => [...t.querySelectorAll('tr')].map(r => [...r.children].map(c => c.textContent.trim())))
+      : mdTables(txt);
+    for (const t of tabs) {
+      const h = (t[0] || []).map(x => x.toLowerCase()), i = n => h.indexOf(n);
+      if (i('current') < 0) continue;
+      const r = t.find(c => String(c[0] || '').replace(/[\s-]/g, '').toUpperCase() === sym);
+      if (r && num(r[i('current')]) > 0) return { c: num(r[i('current')]), h: num(r[i('high')]), l: num(r[i('low')]) };
+    }
+    return null;
+  }
+
+  async function load() {
+    if (loading) { again = true; return; }
+    loading = true;
+    const sym = $('icSym').value;
+    try {
+      if (!eod[sym] || Date.now() - eodAt[sym] > 600000) {
+        if (!eod[sym]) $('icStamp').textContent = 'Loading…';
+        const j = await psxJson(`https://dps.psx.com.pk/timeseries/eod/${sym}`, 12000);
+        // PSX end-of-day rows are [time, close, volume, open]
+        if (j && j.data && j.data.length) { eod[sym] = j.data.map(x => ({ d: dayOf(+x[0]), c: +x[1], o: +x[3] })).filter(x => x.c > 0).sort((a, b) => a.d < b.d ? -1 : 1); eodAt[sym] = Date.now(); }
+      }
+      // Today's candle: intraday ticks give open/high/low/close; the indices page gives the official high and low
+      const now = dayOf(Date.now()), j = await psxJson(`https://dps.psx.com.pk/timeseries/int/${sym}`, 8000);
+      const p = j && Array.isArray(j.data) ? j.data.map(x => [+x[0], +x[1]]).filter(x => x[1] > 0 && dayOf(x[0]) === now).sort((a, b) => a[0] - b[0]) : [];
+      const txt = await psxText('https://dps.psx.com.pk/indices', x => !!indexRow(x, sym), 9000), r = txt ? indexRow(txt, sym) : null;
+      const v = p.map(x => x[1]), min = (new Date(Date.now() + 5 * 3600e3));
+      const tradedToday = v.length || (marketState().open && min.getUTCHours() * 60 + min.getUTCMinutes() >= 575);
+      if (tradedToday && (v.length || r)) {
+        const c = r ? r.c : v[v.length - 1], old = (store[sym] || {})[now];
+        const o = v.length ? v[0] : old ? old[0] : null; // unknown open is filled from the previous close when drawn
+        const h = Math.max(c, ...v, r && r.h > 0 ? r.h : c), l = Math.min(c, ...v, r && r.l > 0 ? r.l : c);
+        today[sym] = { d: now, o, c, h, l };
+        if (r && r.h > 0 && r.l > 0) { (store[sym] = store[sym] || {})[now] = [o, h, l, c]; save(); }
+      }
+    } finally { loading = false; }
+    render();
+    if (again) { again = false; load(); }
+  }
+
+  function series(sym) {
+    const m = new Map();
+    (eod[sym] || []).forEach(x => m.set(x.d, { d: x.d, o: x.o, c: x.c, h: null, l: null }));
+    Object.entries(Object.assign({}, SEED[sym], store[sym])).forEach(([d, [o, h, l, c]]) => { const b = m.get(d) || {}; m.set(d, { d, o: o > 0 ? o : b.o, c: b.c > 0 ? b.c : c, h, l }); });
+    const t = today[sym];
+    if (t) { const b = m.get(t.d) || {}; m.set(t.d, { d: t.d, o: t.o > 0 ? t.o : b.o, c: t.c, h: t.h, l: t.l }); }
+    let prev = null;
+    return [...m.values()].sort((a, b) => a.d < b.d ? -1 : 1).map(x => {
+      const o = x.o > 0 ? x.o : prev || x.c, real = x.h > 0 && x.l > 0;
+      prev = x.c;
+      return { d: x.d, o, c: x.c, h: Math.max(o, x.c, real ? x.h : 0), l: Math.min(o, x.c, real ? x.l : Infinity), real };
+    });
+  }
+  function weekly(a) {
+    const out = [];
+    a.forEach(x => {
+      const t = new Date(x.d + 'T00:00:00Z'), mon = new Date(t - ((t.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10), w = out[out.length - 1];
+      if (w && w.d === mon) { w.h = Math.max(w.h, x.h); w.l = Math.min(w.l, x.l); w.c = x.c; w.real = w.real && x.real; }
+      else out.push({ ...x, d: mon });
+    });
+    return out;
+  }
+
+  // Levels: turning points (higher/lower than 3 candles each side), grouped when within 0.8% of each other
+  function findLevels(a, price) {
+    const pts = [];
+    for (let i = 3; i < a.length - 3; i++) {
+      const near = a.slice(i - 3, i + 4);
+      if (a[i].h === Math.max(...near.map(x => x.h))) pts.push(a[i].h);
+      if (a[i].l === Math.min(...near.map(x => x.l))) pts.push(a[i].l);
+    }
+    const groups = [];
+    pts.sort((x, y) => x - y).forEach(p => { const g = groups[groups.length - 1]; if (g && p / g.first - 1 < 0.008) g.p.push(p); else groups.push({ first: p, p: [p] }); });
+    const L = groups.map(g => ({ v: avg(g.p), n: g.p.length }));
+    const sup = L.filter(x => x.v < price).sort((x, y) => y.v - x.v).slice(0, 3), res = L.filter(x => x.v > price).sort((x, y) => x.v - y.v).slice(0, 3);
+    const lo = Math.min(...a.map(x => x.l)), hi = Math.max(...a.map(x => x.h));
+    if (!sup.length && lo < price) sup.push({ v: lo, n: 1, edge: 'period low' });
+    if (!res.length && hi > price) res.push({ v: hi, n: 1, edge: 'period high' });
+    return { sup, res };
+  }
+  const sma = (c, n) => c.map((_, i) => i < n - 1 ? null : avg(c.slice(i - n + 1, i + 1)));
+  function rsiOf(c) {
+    if (c.length < 15) return null;
+    let g = 0, l = 0;
+    for (let i = 1; i < c.length; i++) { const d = c[i] - c[i - 1], k = i <= 14 ? i : 14; g += (Math.max(d, 0) - g) / k; l += (Math.max(-d, 0) - l) / k; }
+    return g + l ? 100 * g / (g + l) : 50;
+  }
+
+  function show(i) {
+    const x = view[i]; if (!x) return;
+    const prev = i ? view[i - 1].c : x.o, ch = (x.c / prev - 1) * 100;
+    $('icRead').innerHTML = `${$('icTf').value === 'w' ? 'Week of ' : ''}${x.d} · <span class="${ch >= 0 ? 'pos' : 'neg'}">${ch >= 0 ? '+' : ''}${ch.toFixed(2)}%</span><br>O ${fmt(x.o)} · ${x.real ? `H ${fmt(x.h)} · L ${fmt(x.l)} · ` : ''}C ${fmt(x.c)}`;
+  }
+
+  function draw(ma20, ma50) {
+    const cv = $('icCanvas'), w = cv.clientWidth, h = 320; if (!w) return;
+    const dpr = window.devicePixelRatio || 1; cv.width = w * dpr; cv.height = h * dpr;
+    const g = cv.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
+    if (!view.length) return;
+    const lines = levels.sup.map(x => [x.v, '#10b981']).concat(levels.res.map(x => [x.v, '#ef4444']));
+    const near = lines.filter(([v]) => Math.abs(v / view[view.length - 1].c - 1) < 0.12);
+    let lo = Math.min(...view.map(x => x.l), ...near.map(x => x[0])), hi = Math.max(...view.map(x => x.h), ...near.map(x => x[0]));
+    const gap = (hi - lo || 1) * 0.04; lo -= gap; hi += gap;
+    const L = 4, R = 54, T = 8, B = 20, step = (w - L - R) / view.length;
+    const y = v => T + (hi - v) / (hi - lo) * (h - T - B), x = i => L + step * (i + 0.5);
+    g.font = '10px JetBrains Mono, monospace'; g.lineWidth = 1;
+    for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4; g.strokeStyle = 'rgba(128,140,170,.18)'; g.beginPath(); g.moveTo(L, y(v)); g.lineTo(w - R, y(v)); g.stroke(); g.fillStyle = '#8ea0c0'; g.fillText(Math.round(v).toLocaleString('en-US'), w - R + 4, y(v) + 3); }
+    view.forEach((d, i) => {
+      g.strokeStyle = g.fillStyle = d.c >= d.o ? '#10b981' : '#ef4444';
+      g.beginPath(); g.moveTo(x(i), y(d.h)); g.lineTo(x(i), y(d.l)); g.stroke();
+      const bw = Math.max(1, step * 0.65);
+      g.fillRect(x(i) - bw / 2, y(Math.max(d.o, d.c)), bw, Math.max(1, Math.abs(y(d.o) - y(d.c))));
+    });
+    g.setLineDash([5, 4]);
+    near.forEach(([v, col]) => { g.strokeStyle = col; g.beginPath(); g.moveTo(L, y(v)); g.lineTo(w - R, y(v)); g.stroke(); });
+    g.setLineDash([]);
+    [[ma20, '#38bdf8'], [ma50, '#f59e0b']].forEach(([m, col]) => { g.strokeStyle = col; g.lineWidth = 1.4; g.beginPath(); let on = false; m.forEach((v, i) => { if (v == null) return; on ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v)); on = true; }); g.stroke(); });
+    g.fillStyle = '#8ea0c0'; g.fillText(view[0].d, L, h - 6); g.textAlign = 'right'; g.fillText(view[view.length - 1].d, w - R, h - 6); g.textAlign = 'left';
+  }
+
+  function render() {
+    if (!active()) return;
+    const sym = $('icSym').value, wk = $('icTf').value === 'w';
+    const all = wk ? weekly(series(sym)) : series(sym);
+    const since = new Date(Date.now() - +$('icRange').value * 30.5 * 864e5).toISOString().slice(0, 10);
+    const from = all.findIndex(x => x.d >= since);
+    view = from < 0 ? [] : all.slice(from);
+    if (view.length < 2) {
+      view = []; levels = { sup: [], res: [] }; draw([], []);
+      if (loading) { $('icStamp').textContent = 'Loading…'; $('icNote').textContent = ''; $('icRead').textContent = ''; $('icLevels').innerHTML = ''; $('icText').textContent = ''; return; }
+      $('icStamp').textContent = 'No data'; $('icRead').textContent = ''; $('icLevels').innerHTML = ''; $('icText').textContent = '';
+      $('icNote').textContent = 'Could not load enough history for this index. Routes: ' + routeReport();
+      return;
+    }
+    const closes = all.map(x => x.c), ma20 = sma(closes, 20).slice(from), ma50 = sma(closes, 50).slice(from);
+    const last = view[view.length - 1], price = last.c, live = last.d === dayOf(Date.now()) || (wk && today[sym]);
+    levels = findLevels(view, price);
+    draw(ma20, ma50); show(view.length - 1);
+    $('icStamp').textContent = live ? (marketState().open ? 'Today included · market open' : 'Today included') : 'To ' + last.d;
+    const real = view.filter(x => x.real).length;
+    $('icNote').textContent = (eod[sym] ? '' : 'PSX history did not load: showing built-in and saved rows. ') + (real < view.length ? `${view.length - real} of ${view.length} candles have no recorded high/low, so they show no wicks. Levels for those use open and close.` : '');
+
+    const row = (name, x) => `<tr><td>${name}</td><td class="mono">${fmt(x.v)}</td><td class="mono">${(x.v / price - 1) * 100 >= 0 ? '+' : ''}${((x.v / price - 1) * 100).toFixed(2)}%</td><td>${x.edge || x.n + (x.n > 1 ? ' touches' : ' touch')}</td></tr>`;
+    const rows = levels.res.map((x, i) => row(`<span class="neg">Resistance ${i + 1}</span>`, x)).reverse().concat(`<tr><td><b>Last</b></td><td class="mono"><b>${fmt(price)}</b></td><td></td><td></td></tr>`, levels.sup.map((x, i) => row(`<span class="pos">Support ${i + 1}</span>`, x)));
+    let html = `<div class="table-wrap"><table><tr><th>Level</th><th>Index</th><th>Distance</th><th>Strength</th></tr>${rows.join('')}</table></div>`;
+    // Classic pivot levels need the previous candle's true high and low
+    const q = view[view.length - 2];
+    if (q.real) { const P = (q.h + q.l + q.c) / 3; html += `<div style="font-size:12px;margin-top:8px;line-height:1.7">${wk ? 'Weekly' : 'Daily'} pivot ${fmt(P)} · R1 ${fmt(2 * P - q.l)} · R2 ${fmt(P + q.h - q.l)} · S1 ${fmt(2 * P - q.h)} · S2 ${fmt(P - q.h + q.l)}</div>`; }
+    $('icLevels').innerHTML = html;
+
+    const a = ma20[ma20.length - 1], b = ma50[ma50.length - 1], rsi = rsiOf(closes), unit = wk ? 'week' : 'day', out = [];
+    if (a && b) out.push(`<b>Trend:</b> ${price > a && a > b ? 'up. Price is above the 20 average, which is above the 50 average.' : price < a && a < b ? 'down. Price is below the 20 average, which is below the 50 average.' : 'mixed. Price and the two averages do not line up.'}`);
+    if (rsi != null) out.push(`<b>Momentum:</b> 14-${unit} RSI is ${rsi.toFixed(0)}, ${rsi >= 70 ? 'overbought: a pause or pullback is more likely.' : rsi <= 30 ? 'oversold: a bounce is more likely.' : rsi >= 50 ? 'on the positive side.' : 'on the weak side.'}`);
+    const s = levels.sup[0], r = levels.res[0];
+    if (s) out.push(`<b>Downside:</b> nearest support ${fmt(s.v)}. A close below it would open the way to ${levels.sup[1] ? fmt(levels.sup[1].v) : 'lower levels with no clear support in this period'}.`);
+    out.push(r ? `<b>Upside:</b> nearest resistance ${fmt(r.v)}. A close above it would open the way to ${levels.res[1] ? fmt(levels.res[1].v) : 'new highs for this period'}.` : '<b>Upside:</b> the index is at the top of this period, with no resistance above in the data.');
+    const body = Math.abs(last.c - last.o), range = last.h - last.l, up = Math.max(last.o, last.c), dn = Math.min(last.o, last.c);
+    let shape = last.c >= last.o ? 'a rising candle' : 'a falling candle';
+    if (last.real && range > 0) {
+      if (body / range < 0.1) shape = 'a doji: buyers and sellers are evenly matched';
+      else if (dn - last.l > 2 * body && last.h - up < body) shape = 'a long lower wick: buyers pushed back from the low';
+      else if (last.h - up > 2 * body && dn - last.l < body) shape = 'a long upper wick: sellers pushed back from the high';
+    } else if (q.c < q.o && last.c > q.o && last.o <= q.c) shape = 'a bullish engulfing body';
+    else if (q.c > q.o && last.c < q.o && last.o >= q.c) shape = 'a bearish engulfing body';
+    out.push(`<b>Latest candle:</b> ${shape}${live && marketState().open ? ' (still forming)' : ''}.`);
+    $('icText').innerHTML = out.map(t => `<div>${t}</div>`).join('');
+  }
+
+  function importRows(text) {
+    const lines = text.split(/\r?\n/).filter(x => x.trim());
+    const cells = l => l.includes('\t') ? l.split('\t') : (l.match(/("[^"]*"|[^,]+|(?<=,)(?=,))/g) || []);
+    const head = lines.findIndex(l => /date/i.test(l) && /high/i.test(l));
+    if (head < 0) return 'No header line found. Include one naming Date, Open, High, Low and Close (or Price).';
+    const h = cells(lines[head]).map(x => x.replace(/"/g, '').trim().toLowerCase());
+    const at = (...n) => h.findIndex(x => n.includes(x));
+    const iD = at('date'), iO = at('open'), iH = at('high'), iL = at('low'), iC = at('close', 'price');
+    if ([iD, iO, iH, iL, iC].some(i => i < 0)) return 'The header needs Date, Open, High, Low and Close (or Price).';
+    const sym = $('icSym').value; let n = 0, skip = 0;
+    // Slash dates can be day/month or month/day: decide once for the whole file
+    const parts = lines.slice(head + 1).map(l => String(cells(l)[iD] || '').match(/(\d{1,2})\/(\d{1,2})\/\d{4}/)).filter(Boolean);
+    const dmy = parts.some(x => +x[1] > 12), mdy = parts.some(x => +x[2] > 12);
+    if (parts.length && dmy === mdy) return 'Could not tell whether the dates are day/month or month/day. Include a longer period, with at least one day after the 12th.';
+    lines.slice(head + 1).filter(l => !/^"?(open|highest|lowest|chg)/i.test(l.trim())).forEach(l => {
+      const c = cells(l), raw = String(c[iD] || '').replace(/"/g, '').trim();
+      let d = null, m;
+      if (/^\d{4}-\d\d-\d\d$/.test(raw)) d = raw;
+      else if ((m = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))) d = `${m[3]}-${String(m[dmy ? 2 : 1]).padStart(2, '0')}-${String(m[dmy ? 1 : 2]).padStart(2, '0')}`;
+      else if (/[a-z]{3}/i.test(raw)) { const t = new Date(raw + ' 12:00 UTC'); if (!isNaN(t)) d = t.toISOString().slice(0, 10); }
+      const o = num(c[iO]), hi = num(c[iH]), lo = num(c[iL]), cl = num(c[iC]);
+      // Rows from the wrong index or with impossible values are rejected
+      const ref = (eod[sym] || []).find(x => x.d === d);
+      if (!d || isNaN(Date.parse(d)) || !(o > 0 && lo > 0 && hi >= Math.max(o, cl) && lo <= Math.min(o, cl)) || (ref && Math.abs(cl / ref.c - 1) > 0.02)) { skip++; return; }
+      (store[sym] = store[sym] || {})[d] = [o, hi, lo, cl]; n++;
+    });
+    save(); render();
+    return `Imported ${n} rows for ${sym}.` + (skip ? ` Skipped ${skip} rows that were unreadable or did not match PSX closes.` : '');
+  }
+
+  $('icSym').onchange = () => { view = []; render(); load(); };
+  $('icTf').onchange = $('icRange').onchange = render;
+  $('icImport').onclick = () => { $('icMsg').textContent = importRows($('icPaste').value); };
+  $('icFile').onchange = async () => { const f = $('icFile').files[0]; if (f) $('icMsg').textContent = importRows(await f.text()); };
+  $('icCanvas').onpointerdown = $('icCanvas').onpointermove = e => { const r = $('icCanvas').getBoundingClientRect(); show(Math.max(0, Math.min(view.length - 1, Math.floor((e.clientX - r.left - 4) / ((r.width - 58) / view.length))))); };
+  new MutationObserver(() => { if (active()) { render(); load(); } }).observe($('tab-idxchart'), { attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('resize', () => { if (active()) render(); });
+  setInterval(() => { if (active() && !document.hidden && marketState().open) load(); }, 60000);
+})();
+</script>
+<script>
 (function () {
   const $ = id => document.getElementById(id), q = s => document.querySelector(s);
   const tab = k => q('.tab-btn[data-tab="' + k + '"]');
   const groups = {
-    Market: { market: 'Live index', picks: 'Top 5 picks', sectors: 'Sector rotation' },
+    Market: { market: 'Live index', idxchart: 'Charts', picks: 'Top 5 picks', sectors: 'Sector rotation' },
     Stock: { fundamentals: 'Fundamentals', technicals: 'Technicals', news: 'News', mf: 'Mutual funds', fx: 'Foreign flows' },
     Portfolio: { portfolio: 'Holdings and alerts' },
     Data: { screener: 'All stocks and storage' }
