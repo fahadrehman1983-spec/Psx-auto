@@ -7,11 +7,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 backfill.py
+      - run: python3 backfill_5y.py
       - run: |
           git config user.name github-actions
           git config user.email github-actions@github.com
-          git add data/psx_history.json
+          git add data/psx_history_5y.json
           git commit -m "Add price history" || exit 0
           git pull --rebase
           git push
