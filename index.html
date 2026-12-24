@@ -488,15 +488,15 @@
         </div>
         <div class="score-bars">
           <div class="sb-row">
-            <div class="sb-head"><span>Fundamentals (40%)</span><span class="mono" id="scoreFundLabel">0</span></div>
+            <div class="sb-head"><span>Fundamentals (50%)</span><span class="mono" id="scoreFundLabel">0</span></div>
             <div class="sb-track"><div class="sb-fill" id="scoreFundBar" style="width:0%;background:var(--accent);"></div></div>
           </div>
           <div class="sb-row">
-            <div class="sb-head"><span>AI Technicals (40%)</span><span class="mono" id="scoreTechLabel">0</span></div>
+            <div class="sb-head"><span>AI Technicals (50%)</span><span class="mono" id="scoreTechLabel">0</span></div>
             <div class="sb-track"><div class="sb-fill" id="scoreTechBar" style="width:0%;background:var(--purple);"></div></div>
           </div>
           <div class="sb-row">
-            <div class="sb-head"><span>News Sentiment (20%)</span><span class="mono" id="scoreNewsLabel">0</span></div>
+            <div class="sb-head"><span>News Sentiment (not scored)</span><span class="mono" id="scoreNewsLabel">0</span></div>
             <div class="sb-track"><div class="sb-fill" id="scoreNewsBar" style="width:0%;background:var(--green);"></div></div>
           </div>
         </div>
@@ -1338,22 +1338,11 @@
         const L = out[out.length - 1]; if (stock.price > 0) { L.close = stock.price; L.high = Math.max(L.high, L.close); L.low = Math.min(L.low, L.close); }
         return out;
       }
-      const candles = [];
-      const seedBase = stock.sym.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
-      let close = stock.price;
-      for (let i = count - 1; i >= 0; i--) {
-        const r = seededRand(seedBase * 13 + i * 7.3);
-        const drift = (r - 0.49) * 0.036;
-        const prev = close / (1 + drift);
-        const open = prev;
-        const high = Math.max(open, close) * (1 + seededRand(seedBase + i * 19) * 0.014);
-        const low = Math.min(open, close) * (1 - seededRand(seedBase + i * 29) * 0.014);
-        candles.unshift({ open, high, low, close });
-        close = prev;
-      }
-      candles[candles.length - 1].close = stock.price;
-      return candles;
+      // No history: flat placeholders only; never shown or scored
+      return Array.from({ length: count }, () => ({ open: stock.price, high: stock.price, low: stock.price, close: stock.price }));
     }
+
+    const hasHistory = sym => !!(EOD[sym] && EOD[sym].length > 70);
 
     function calcEMA(values, period) {
       const k = 2 / (period + 1);
@@ -1440,7 +1429,7 @@
       return { list, score, net5, body3, loc, down, upT };
     }
     function deepTech(stock, f, pos52) {
-      if (!(stock.price > 0)) return { score: 0, stance: 'HOLD', align: 0, conf: 0, confLbl: 'Low', real: false, rows: [], bull: 0, bear: 0, neu: 0, fam: { trend: 0, mom: 0, mr: 0, candle: 0 }, cf: ['No price data yet: tap Sync All.'], mat: [], labels: [], avgAbs: 0, negs: [], top: [], cdl: { list: [], score: 0, net5: 0, body3: 0, loc: 0.5, down: false, upT: false }, say: 'No price data yet. Tap Sync All.', sup: 0, res: 0, stop: 0, atr: 0, adx: 0, squeeze: false, conflicts: [] };
+      if (!(stock.price > 0) || !hasHistory(stock.sym)) return { score: 0, stance: 'NO DATA', align: 0, conf: 0, confLbl: 'Low', real: false, rows: [], bull: 0, bear: 0, neu: 0, fam: { trend: 0, mom: 0, mr: 0, candle: 0 }, cf: ['Not enough price history: tap Sync History.'], mat: [], labels: [], avgAbs: 0, negs: [], top: [], cdl: { list: [], score: 0, net5: 0, body3: 0, loc: 0.5, down: false, upT: false }, say: 'No price data yet. Tap Sync All.', sup: 0, res: 0, stop: 0, atr: 0, adx: 0, squeeze: false, conflicts: [] };
       const rows = EOD[stock.sym], real = !!(rows && rows.length > 70);
       const cs = buildOHLC(stock, real ? Math.min(250, rows.length - 2) : 120), n = cs.length;
       const C = cs.map(x => x.close), H = cs.map(x => x.high), Lw = cs.map(x => x.low), px = C[n - 1];
@@ -1499,17 +1488,17 @@
       const fund = f > 0 && !stock.pending;
       if (fund && f >= 65 && score < -20) cf.push('Fundamentals look cheap but technicals are weak: accumulate only in small tranches after the trend turns.');
       if (fund && f < 45 && score > 30) cf.push('Strong momentum without valuation support: a trade, not an investment.');
-      const stance = score >= 40 ? 'BUY' : score >= 15 ? 'ACCUMULATE' : score > -15 ? 'HOLD' : score > -40 ? 'REDUCE' : 'SELL';
+      const stance = score >= 40 ? 'TECH SETUP' : score >= 15 ? 'ACCUMULATE' : score > -15 ? 'HOLD' : score > -40 ? 'REDUCE' : 'SELL';
       const conf = align * 0.5 + (dm.adx >= 25 ? 0.3 : dm.adx >= 20 ? 0.2 : 0.1) + (real ? 0.2 : 0.05), confLbl = conf >= 0.75 ? 'High' : conf >= 0.55 ? 'Medium' : 'Low';
       const rec = cs.slice(-20), sup = Math.min(...rec.map(x => x.low)), res = Math.max(...rec.map(x => x.high)), stop = px - 2 * dm.atr;
-      const say = { BUY: 'Trend, momentum and candles agree. Entries are reasonable; protect below the stop level.', ACCUMULATE: 'Constructive but not fully confirmed. Add in stages rather than all at once.', HOLD: 'Mixed evidence, no clear edge. Keep existing holdings; do not add until price closes above resistance or the trend turns.', REDUCE: 'Weakening structure. Trim into any bounce and tighten stops.', SELL: 'Trend and momentum agree on the downside. Exit or avoid until price recovers above the 50-day EMA.' }[stance];
+      const say = { 'NO DATA': 'Not enough price history.', 'TECH SETUP': 'Trend, momentum and candles agree. Entries are reasonable; protect below the stop level.', ACCUMULATE: 'Constructive but not fully confirmed. Add in stages rather than all at once.', HOLD: 'Mixed evidence, no clear edge. Keep existing holdings; do not add until price closes above resistance or the trend turns.', REDUCE: 'Weakening structure. Trim into any bounce and tighten stops.', SELL: 'Trend and momentum agree on the downside. Exit or avoid until price recovers above the 50-day EMA.' }[stance];
       return { score, stance, align, conf, confLbl, real, rows: S, bull, bear, neu, fam, cf, mat, labels: ser.map(x => x[0]), avgAbs, negs, top: off.slice().sort((x, y) => y.c - x.c).slice(0, 2), cdl, say, sup, res, stop, atr: dm.atr, adx: dm.adx, squeeze, conflicts: cf };
     }
     function renderDeepTech(stock, sc) {
       const d = sc.deep; if (!d) return;
       const col = x => x > 0 ? '#10b981' : x < 0 ? '#ef4444' : '#8ea0c0', lab = x => x >= 2 ? 'Strong Bullish' : x > 0 ? 'Bullish' : x <= -2 ? 'Strong Bearish' : x < 0 ? 'Bearish' : 'Neutral';
-      const sc2 = { BUY: '#10b981', ACCUMULATE: '#34d399', HOLD: '#f59e0b', REDUCE: '#fb923c', SELL: '#ef4444' }[d.stance], g = id => document.getElementById(id);
-      g('techSignalLabel').textContent = `${d.stance} · ${Math.round(d.align * 100)}% aligned · ${d.real ? 'real EOD' : 'modelled'}`;
+      const sc2 = { 'NO DATA': '#94a3b8', 'TECH SETUP': '#10b981', ACCUMULATE: '#34d399', HOLD: '#f59e0b', REDUCE: '#fb923c', SELL: '#ef4444' }[d.stance], g = id => document.getElementById(id);
+      g('techSignalLabel').textContent = `${d.stance} · ${Math.round(d.align * 100)}% aligned · ${d.real ? 'real EOD' : 'no history'}`;
       g('dtStance').innerHTML = `<span style="color:${sc2}">${d.stance}</span> (${d.score > 0 ? '+' : ''}${Math.round(d.score)})`;
       const bar = (n0, v) => `<div style="display:flex;align-items:center;gap:8px;font-size:12px;margin:3px 0;"><span style="width:92px;color:var(--muted)">${n0}</span><div style="flex:1;height:6px;background:var(--surface-2);border-radius:3px;position:relative;"><div style="position:absolute;left:${v >= 0 ? 50 : 50 + v * 50}%;width:${Math.abs(v) * 50}%;height:6px;border-radius:3px;background:${col(v)}"></div></div><span class="mono" style="width:38px;text-align:right;color:${col(v)}">${Math.round(v * 100)}</span></div>`;
       g('dtSummary').innerHTML = `<div style="font-size:14px;line-height:1.6;margin-bottom:8px;">${d.say}</div>` + bar('Trend', d.fam.trend) + bar('Momentum', d.fam.mom) + bar('Mean-reversion', d.fam.mr) + bar('Candlesticks', d.fam.candle) +
@@ -1525,17 +1514,43 @@
         `<div style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.7;">5-day move ${cd.net5 >= 0 ? '+' : ''}${cd.net5.toFixed(1)}% · recent bodies ${cd.body3.toFixed(1)}× average · last close in the ${cd.loc > 0.66 ? 'upper' : cd.loc < 0.33 ? 'lower' : 'middle'} third of its range · prior trend ${cd.down ? 'down' : cd.upT ? 'up' : 'flat'}.<br>${d.real ? 'PSX history has closing prices only, so wick-based patterns (hammer, doji, shooting star) cannot be detected; engulfing, star, soldier and crow patterns are reliable.' : 'Modelled candles include wicks but are not real market data.'}</div>`;
     }
 
+    function fundScore(stock, pe, dy) {
+      const sec = String(stock.sector || ''), fin = /bank|insurance|modaraba|leasing|mutual|investment|securit/i.test(sec);
+      let peT = [6.5, 9, 12], dyT = [8, 5], roeT = [25, 15];
+      if (/bank/i.test(sec)) { peT = [5, 7, 9]; dyT = [10, 7]; roeT = [22, 16]; }
+      else if (/cement|fertili|oil|gas|power|refinery|e&p|omc/i.test(sec)) { peT = [6, 8.5, 11]; if (/fertili|power/i.test(sec)) dyT = [10, 7]; }
+      else if (/tech|food|pharma/i.test(sec)) { peT = [10, 15, 20]; dyT = [6, 3]; }
+      const a = (((typeof FIN !== 'undefined' && FIN[stock.sym]) || []).slice()).sort((x, y) => x.y - y.y);
+      const l = a[a.length - 1], prv = a[a.length - 2], have = [], miss = [];
+      const mark = (name, ok) => (ok ? have : miss).push(name);
+      let f = 50;
+      const loss = !!(l && l.np < 0) || stock.eps < 0;
+      mark('P/E', loss || stock.eps > 0);
+      if (loss) f -= 10; else if (stock.eps > 0) f += pe < peT[0] ? 24 : pe < peT[1] ? 14 : pe < peT[2] ? 4 : -10;
+      mark('dividend', dy > 0);
+      if (dy > 0) f += dy >= dyT[0] ? 18 : dy >= dyT[1] ? 10 : 3;
+      mark('ROE', !!stock.roe);
+      if (stock.roe >= roeT[0]) f += 12; else if (stock.roe >= roeT[1]) f += 6; else if (stock.roe < 0) f -= 8;
+      if (!fin) {
+        const de = l && l.eq > 0 && l.debt > 0 ? l.debt / l.eq : null, cr = l && l.ca > 0 && l.cl > 0 ? l.ca / l.cl : null;
+        mark('debt', de !== null); mark('current ratio', cr !== null);
+        if (l && l.eq < 0) f -= 15;
+        if (de !== null) f += de < 0.5 ? 6 : de > 1.5 ? -8 : 0;
+        if (cr !== null) f += cr >= 1.5 ? 3 : cr < 1 ? -5 : 0;
+      }
+      const g = l && prv && l.y - prv.y === 1 && prv.np > 0 && l.np !== 0 ? (l.np / prv.np - 1) * 100 : null;
+      mark('profit growth', g !== null);
+      if (g !== null) f += g >= 15 ? 8 : g >= 0 ? 3 : g < -15 ? -8 : 0;
+      return { f: Math.max(10, Math.min(98, f)), have: have.length, all: have.length + miss.length, miss };
+    }
+
     function computeScores(stock) {
       const pe = stock.eps > 0 ? stock.price / stock.eps : 99;
       const dyRaw = stock.price > 0 ? (stock.dps / stock.price) * 100 : 0, dy = dyRaw <= 50 ? dyRaw : 0; // above 50% is bad data
       const pos52 = (stock.pending || !(stock.w52High > 0)) ? 0.5 : (stock.price - stock.w52Low) / Math.max(1, stock.w52High - stock.w52Low);
 
-      // Fundamentals (0-100)
-      let f = 50;
-      if (pe < 6.5) f += 24; else if (pe < 9) f += 14; else if (pe < 12) f += 4; else f -= 10;
-      if (dy >= 8) f += 18; else if (dy >= 5) f += 10; else if (dy > 0) f += 3;
-      if (stock.roe >= 25) f += 12; else if (stock.roe >= 15) f += 6;
-      f = Math.max(10, Math.min(98, f));
+      // Fundamentals (0-100): thresholds vary by sector; missing inputs score nothing
+      const fx = fundScore(stock, pe, dy), f = fx.f;
 
       // Technicals (0-100)
       const candles = buildOHLC(stock, 60);
@@ -1550,12 +1565,12 @@
 
       // News (0-100)
       const n = Math.round(stock.newsBias * 100);
-      const total = Math.round(f * 0.4 + t * 0.4 + n * 0.2);
+      const total = Math.round(f * 0.5 + t * 0.5) /* news is shown for information only */;
 
       const hlCover = candles.filter(c => c.hl).length / candles.length;
       let verdict = 'HOLD', vClass = 'v-hold', reason = 'Balanced valuation and momentum; monitor next quarterly results.';
-      if (total >= 76 && dt.real && hlCover >= 0.8 && dt.score >= 40 && dt.align >= 0.6 && f >= 55 && dt.cf.length < 2) {
-        verdict = 'BUY'; vClass = 'v-buy';
+      if (total >= 76 && dt.real && hlCover >= 0.8 && fx.have >= 3 && dt.score >= 40 && dt.align >= 0.6 && f >= 55 && dt.cf.length < 2) {
+        verdict = 'TECH SETUP'; vClass = 'v-buy';
         reason = 'Strong valuation support, attractive yield/margin profile, and constructive technical setup.';
       } else if (total >= 64 && dt.score >= 0) {
         verdict = 'ACCUMULATE'; vClass = 'v-accumulate';
@@ -1565,10 +1580,14 @@
         reason = 'Weak technical structure or stretched valuation relative to near-term catalysts.';
       }
 
-      if (total >= 74 && verdict !== 'BUY') reason = 'Scores are high but BUY is not confirmed: ' + (!dt.real ? 'sync real price history first.' : hlCover < 0.8 ? 'real high/low covers only ' + Math.round(hlCover * 100) + '% of recent days.' : (dt.cf[0] || 'technical alignment is only ' + Math.round(dt.align * 100) + '%.'));
+      if (total >= 74 && verdict !== 'TECH SETUP') reason = 'Scores are high but the setup is not confirmed: ' + (!dt.real ? 'sync real price history first.' : fx.have < 3 ? 'too little fundamental data.' : hlCover < 0.8 ? 'real high/low covers only ' + Math.round(hlCover * 100) + '% of recent days.' : (dt.cf[0] || 'technical alignment is only ' + Math.round(dt.align * 100) + '%.'));
       else if (dt.real) reason += ' Technical read: ' + dt.stance + ', ' + Math.round(dt.align * 100) + '% of indicators aligned.';
       if (stock.pending) { verdict = stock.price > 0 ? 'PRICE ONLY' : 'NO DATA'; vClass = 'v-hold'; reason = 'Fundamentals not loaded yet. Tap Sync All, or enter EPS, DPS, BVPS, ROE and 52W range via Override.'; }
-      return { f, t, n, total: stock.pending ? 0 : total, verdict, vClass, reason, pe, dy, pos52, rsi, ema20, ema50, candles, deep: dt };
+      if (verdict === 'TECH SETUP') reason += ' Not a buy recommendation: in a 2026 backtest the technical rule lagged the average liquid stock.';
+      reason += ' Fundamental checks: ' + fx.have + ' of ' + fx.all + (fx.miss.length ? ' (missing: ' + fx.miss.join(', ') + ')' : '') + '.';
+      const noHist = !hasHistory(stock.sym);
+      if (noHist && !stock.pending) { verdict = 'NO DATA'; vClass = 'v-hold'; reason = 'Not enough price history, so no verdict. Tap Sync History.'; }
+      return { f, t: noHist ? 0 : t, n, total: stock.pending || noHist ? 0 : total, verdict, vClass, reason, pe, dy, pos52, rsi, ema20, ema50, candles, deep: dt };
     }
 
     // Live PSX fetch via CORS proxy fallback chain
@@ -1872,6 +1891,13 @@
     }
 
     function drawTechnicals(stock, sc) {
+      if (!hasHistory(stock.sym)) {
+        document.getElementById('rsiVal').textContent = 'No data';
+        document.getElementById('techSignalLabel').textContent = 'No data';
+        document.querySelector('#techTable tbody').innerHTML = '<tr><td colspan="3">Not enough price history. Tap Sync History.</td></tr>';
+        ['candleChart', 'rsiChart'].forEach(id => { const c = document.getElementById(id); if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height); });
+        return;
+      }
       const candles = sc.candles;
       const closes = candles.map(c => c.close);
       const ema20 = sc.ema20;
@@ -2051,7 +2077,7 @@
             <td class="mono px">${s.price.toFixed(2)}</td>
             <td class="mono">${sc.pe.toFixed(2)}x</td>
             <td class="mono">${sc.dy.toFixed(2)}%</td>
-            <td><span class="badge ${sc.verdict === 'BUY' ? 'badge-live' : sc.verdict === 'SELL' ? 'badge-err' : 'badge-snap'}">${sc.verdict}</span></td><td class="mono">${sc.total}</td>
+            <td><span class="badge ${sc.verdict === 'TECH SETUP' ? 'badge-live' : sc.verdict === 'SELL' ? 'badge-err' : 'badge-snap'}">${sc.verdict}</span></td><td class="mono">${sc.total}</td>
           </tr>
         `;
       }).join('');
@@ -2323,7 +2349,7 @@
         const sc = computeScores(s);
         if (s.w52High > 0 && sc.pos52 < 0.1) al.push(`${s.sym}: near 52-week low`);
         if (s.w52High > 0 && sc.pos52 > 0.95) al.push(`${s.sym}: near 52-week high`);
-        if (!EOD[s.sym]) return; // technical alerts only on real EOD data
+        if (!hasHistory(s.sym)) return; // technical alerts only on real history
         const c = sc.candles.map(x => x.close), e = sc.ema20, n = c.length - 1;
         if (sc.rsi < 30) al.push(`${s.sym}: RSI ${sc.rsi.toFixed(0)} (oversold)`);
         if (sc.rsi > 70) al.push(`${s.sym}: RSI ${sc.rsi.toFixed(0)} (overbought)`);
@@ -3383,7 +3409,7 @@
       if (mm) lines.push(`Holdings (${mS ? 'company' : 'sector'}): <b class="${mm.st === 'Accumulating' ? 'pos' : mm.st === 'Withdrawing' ? 'neg' : ''}">${mm.st}</b> <span class="mono">${mm.hasW ? `avg weight ${mm.aP.toFixed(2)}% → ${mm.aN.toFixed(2)}%${mf.prv ? ` (${mm.dW >= 0 ? '+' : ''}${mm.dW.toFixed(2)}pp)` : ''}` : `value ${fmtMoney(mm.vP)} → ${fmtMoney(mm.vN)}`}, ${mm.hNn} fund${mm.hNn === 1 ? '' : 's'}</span>`);
       const mfTxt = lines.length ? lines.join('<br>') : (mf || lp ? 'Not found in the imported fund data.' : 'No mutual fund data yet.');
       const fxTxt = !fx ? 'No foreign flow data yet.' : !xx ? 'Not found in the imported foreign flow data.' : `${xS ? 'Company' : 'Sector (' + cEsc(st.sector) + ')'}: <b class="${xx.n5 > 0 ? 'pos' : xx.n5 < 0 ? 'neg' : ''}">${xx.n5 > 0 ? 'Net buying' : xx.n5 < 0 ? 'Net selling' : 'Flat'}</b><br><span class="mono">${fxFmt(xx.n5)} ${fxUnit()} over the last ${fx.L.length} session${fx.L.length === 1 ? '' : 's'}</span>`;
-      const good = /BUY|ACCUM/.test(sc.verdict), bad = /SELL|REDUCE/.test(sc.verdict), sigs = [mfSig, fxSig].filter(x => x !== null), up = sigs.filter(x => x > 0).length, dn = sigs.filter(x => x < 0).length;
+      const good = /SETUP|ACCUM/.test(sc.verdict), bad = /SELL|REDUCE/.test(sc.verdict), sigs = [mfSig, fxSig].filter(x => x !== null), up = sigs.filter(x => x > 0).length, dn = sigs.filter(x => x < 0).length;
       let msg = '', col = 'var(--muted)';
       if (!sigs.length) msg = 'Fetch fund and foreign flow data to see whether institutions agree with this stock’s verdict.';
       else if (good && dn && !up) { msg = 'Verdict is constructive, but institutional money is leaving. Selling pressure can persist even in a strong company, so stage entries and wait for flow to stabilise.'; col = 'var(--amber)'; }
