@@ -980,8 +980,13 @@
     const oSet = Storage.prototype.setItem, oRem = Storage.prototype.removeItem;
     Storage.prototype.setItem = function (k) { oSet.apply(this, arguments); if (live && this === localStorage && SYNC_KEYS.includes(k)) queue(k); };
     Storage.prototype.removeItem = function (k) { oRem.apply(this, arguments); if (live && this === localStorage && SYNC_KEYS.includes(k)) queue(k); };
-    function queue(k) { pending.add(k); clearTimeout(timer); timer = setTimeout(flush, 1500); }
-    const wipeLocal = () => { SYNC_KEYS.forEach(k => oRem.call(localStorage, k)); };
+    const DIRTY = 'psx_unsynced';
+    let sending = [];
+    const dirty = () => { try { return JSON.parse(localStorage.getItem(DIRTY)) || []; } catch (e) { return []; } };
+    const saveDirty = () => { try { oSet.call(localStorage, DIRTY, JSON.stringify([...new Set([...sending, ...pending])])); } catch (e) {} };
+    window.addEventListener('online', () => flush());
+    function queue(k) { pending.add(k); saveDirty(); clearTimeout(timer); timer = setTimeout(flush, 1500); }
+    const wipeLocal = () => { oRem.call(localStorage, 'psx_unsynced'); SYNC_KEYS.forEach(k => oRem.call(localStorage, k)); };
     const hasLocal = () => SYNC_KEYS.some(k => localStorage.getItem(k) !== null);
 
     /* ---- Supabase REST helper ---- */
@@ -1037,16 +1042,17 @@
     async function flush() {
       clearTimeout(timer);
       if (!S || !pending.size) return;
-      const keys = Array.from(pending); pending.clear();
+      const keys = Array.from(pending); pending.clear(); sending = keys;
       try {
         const tok = await token(), up = [], del = [];
         keys.forEach(k => (localStorage.getItem(k) === null ? del : up).push(k));
         if (up.length) await api('/rest/v1/user_data?on_conflict=user_id,key', { method: 'POST', token: tok, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
           body: up.map(k => ({ user_id: S.uid, key: k, value: { v: localStorage.getItem(k) }, updated_at: new Date().toISOString() })) });
         for (const k of del) await api('/rest/v1/user_data?user_id=eq.' + S.uid + '&key=eq.' + encodeURIComponent(k), { method: 'DELETE', token: tok });
+        sending = []; saveDirty();
         setSync('☁ Saved to cloud at ' + new Date().toLocaleTimeString());
       } catch (e) {
-        keys.forEach(k => pending.add(k)); setSync('☁ Not saved yet — will retry'); timer = setTimeout(flush, 15000);
+        keys.forEach(k => pending.add(k)); sending = []; saveDirty(); setSync('☁ Not saved yet — will retry'); timer = setTimeout(flush, 15000);
       }
     }
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && pending.size) flush(); });
@@ -1068,9 +1074,11 @@
         const adopt = !owner;                         // first ever sign-in here: keep existing local data
         oSet.call(localStorage, OWNER_KEY, S.uid);
         let changed = false; const up = [];
+        const unsent = dirty();
         SYNC_KEYS.forEach(k => {
           const loc = localStorage.getItem(k);
-          if (k in cloud) { if (loc !== cloud[k]) { oSet.call(localStorage, k, cloud[k]); changed = true; } }
+          if (unsent.includes(k)) up.push(k); // offline edit or delete wins over cloud
+          else if (k in cloud) { if (loc !== cloud[k]) { oSet.call(localStorage, k, cloud[k]); changed = true; } }
           else if (loc !== null && (adopt || owner === S.uid)) up.push(k);
         });
         if (changed && reloadOnce()) return;
@@ -1313,12 +1321,20 @@
       sel.onchange = show; show();
     })();
 
+    var OHL = {}; // real bars: { SYM: { dayKey: [high, low, open] } }
+    function addBar(sym, t, h, l, o) { const m = OHL[sym] = OHL[sym] || {}, k = dbKey(t), b = m[k] || [0, 0, 0]; m[k] = [h > 0 ? h : b[0], l > 0 ? l : b[1], o > 0 ? o : b[2]]; }
+    function saveBars(sym) { if (OHL[sym]) idbSet('_ohl:' + sym, OHL[sym]); }
     function buildOHLC(stock, count = 60) {
       const rows = EOD[stock.sym];
       if (rows && rows.length > count) {
         const cs = rows.slice(-count - 1), out = [];
-        for (let i = 1; i < cs.length; i++) { const o = cs[i - 1][1], c = cs[i][1]; const x = stock.sym === 'EFERT' && EFERT_DAILY.find(d => dbKey(dbDate(d[0])) === dbKey(cs[i][0]));
-          out.push(x ? { open: Math.min(x[1], Math.max(x[2], o)), high: x[1], low: x[2], close: c } : { open: o, high: Math.max(o, c), low: Math.min(o, c), close: c }); }
+        for (let i = 1; i < cs.length; i++) {
+          const prev = cs[i - 1][1], c = cs[i][1], k = dbKey(cs[i][0]);
+          const e = stock.sym === 'EFERT' && EFERT_DAILY.find(d => dbKey(dbDate(d[0])) === k);
+          const b = (OHL[stock.sym] || {})[k] || [0, 0, 0], h = b[0] || (e ? e[1] : 0), l = b[1] || (e ? e[2] : 0), hl = h > 0 && l > 0;
+          let o = b[2] || prev; if (hl) o = Math.min(h, Math.max(l, o));
+          out.push({ open: o, high: Math.max(hl ? h : o, c), low: Math.min(hl ? l : o, c), close: c, hl });
+        }
         const L = out[out.length - 1]; if (stock.price > 0) { L.close = stock.price; L.high = Math.max(L.high, L.close); L.low = Math.min(L.low, L.close); }
         return out;
       }
@@ -1536,8 +1552,9 @@
       const n = Math.round(stock.newsBias * 100);
       const total = Math.round(f * 0.4 + t * 0.4 + n * 0.2);
 
+      const hlCover = candles.filter(c => c.hl).length / candles.length;
       let verdict = 'HOLD', vClass = 'v-hold', reason = 'Balanced valuation and momentum; monitor next quarterly results.';
-      if (total >= 76 && dt.real && dt.score >= 40 && dt.align >= 0.6 && f >= 55 && dt.cf.length < 2) {
+      if (total >= 76 && dt.real && hlCover >= 0.8 && dt.score >= 40 && dt.align >= 0.6 && f >= 55 && dt.cf.length < 2) {
         verdict = 'BUY'; vClass = 'v-buy';
         reason = 'Strong valuation support, attractive yield/margin profile, and constructive technical setup.';
       } else if (total >= 64 && dt.score >= 0) {
@@ -1548,7 +1565,7 @@
         reason = 'Weak technical structure or stretched valuation relative to near-term catalysts.';
       }
 
-      if (total >= 74 && verdict !== 'BUY') reason = 'Scores are high but BUY is not confirmed: ' + (!dt.real ? 'sync real price history first.' : (dt.cf[0] || 'technical alignment is only ' + Math.round(dt.align * 100) + '%.'));
+      if (total >= 74 && verdict !== 'BUY') reason = 'Scores are high but BUY is not confirmed: ' + (!dt.real ? 'sync real price history first.' : hlCover < 0.8 ? 'real high/low covers only ' + Math.round(hlCover * 100) + '% of recent days.' : (dt.cf[0] || 'technical alignment is only ' + Math.round(dt.align * 100) + '%.'));
       else if (dt.real) reason += ' Technical read: ' + dt.stance + ', ' + Math.round(dt.align * 100) + '% of indicators aligned.';
       if (stock.pending) { verdict = stock.price > 0 ? 'PRICE ONLY' : 'NO DATA'; vClass = 'v-hold'; reason = 'Fundamentals not loaded yet. Tap Sync All, or enter EPS, DPS, BVPS, ROE and 52W range via Override.'; }
       return { f, t, n, total: stock.pending ? 0 : total, verdict, vClass, reason, pe, dy, pos52, rsi, ema20, ema50, candles, deep: dt };
@@ -2013,7 +2030,13 @@
       `).join('');
     }
 
+    // Strip markup characters from text that may come from outside feeds
+    function cleanStocks() {
+      const f = v => String(v == null ? '' : v).replace(/[<>"'`]/g, c => ({ '<': '‹', '>': '›', '"': '”', "'": '’', '`': '’' }[c]));
+      state.stocks.forEach(x => { x.sym = f(x.sym); x.name = f(x.name); x.sector = f(x.sector); });
+    }
     function renderScreener() {
+      cleanStocks();
       const q = (document.getElementById('scrSearch').value || '').toLowerCase(), sec = document.getElementById('scrSector').value, so = document.getElementById('scrSort').value;
       const list = state.stocks.filter(s => (!sec || (sec === '__watch' ? wl.includes(s.sym) : s.sector === sec)) && (!q || (s.sym + ' ' + s.name).toLowerCase().includes(q))).map(s => ({ s, sc: computeScores(s) }));
       const np = state.stocks.filter(x => x.pending).length;
@@ -2047,6 +2070,7 @@
     const FUND_TRIED = new Set();
 
     function renderAll() {
+      cleanStocks();
       const stock = getStock(state.selected);
       const sc = computeScores(stock);
       renderHero(stock, sc);
@@ -2214,6 +2238,7 @@
     }
     document.getElementById('syncAllBtn').onclick = syncAll;
     function refreshLists() {
+      cleanStocks();
       sel.innerHTML = state.stocks.map(x => `<option value="${x.sym}">${x.sym} — ${x.name}</option>`).join(''); sel.value = state.selected; symSearch.value = comboLabel(state.selected);
       document.getElementById('scrSector').innerHTML = '<option value="">All sectors</option><option value="__watch">★ Watchlist</option>' + [...new Set(state.stocks.map(x => x.sector))].sort().map(x => `<option>${x}</option>`).join('');
     }
@@ -2240,7 +2265,7 @@
     const EOD = {};
     const idb = () => new Promise((res, rej) => { const r = indexedDB.open('psx_eq', 1); r.onupgradeneeded = () => r.result.createObjectStore('eod'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     async function idbSet(k, v) { try { (await idb()).transaction('eod', 'readwrite').objectStore('eod').put(v, k); } catch (e) {} }
-    async function idbLoadAll() { try { const d = await idb(); return await new Promise(res => { const o = {}, q = d.transaction('eod').objectStore('eod').openCursor(); q.onsuccess = () => { const c = q.result; if (c) { o[c.key] = c.value; c.continue(); } else res(o); }; q.onerror = () => res({}); }); } catch (e) { return {}; } }
+    async function idbLoadAll() { try { const d = await idb(); return await new Promise(res => { const o = {}, q = d.transaction('eod').objectStore('eod').openCursor(); q.onsuccess = () => { const c = q.result; if (c) { if (String(c.key).startsWith('_ohl:')) { const y = String(c.key).slice(5); OHL[y] = Object.assign({}, c.value, OHL[y]); } else o[c.key] = c.value; c.continue(); } else res(o); }; q.onerror = () => res({}); }); } catch (e) { return {}; } }
     function applyEOD(s) {
       const r = EOD[s.sym]; if (!r || !r.length) return;
       const yr = r.slice(-252).map(x => x[1]);
@@ -2251,11 +2276,12 @@
     // Assumes PSX EOD rows are [timestamp, close, volume, open]; only timestamp and close are used.
     async function fetchEOD(sym) {
       const store = rows => { EOD[sym] = rows; idbSet(sym, rows); applyEOD(getStock(sym)); return true; };
-      const rowRe = /\[\s*(\d{9,13})\s*,\s*"?([\d.]+)"?\s*(?:,\s*"?([\d.]+)"?)?/g;
+      const rowRe = /\[\s*(\d{9,13})\s*,\s*"?([\d.]+)"?\s*(?:,\s*"?([\d.]+)"?)?(?:\s*,\s*"?([\d.]+)"?)?/g;
       const txt = await psxText(`https://dps.psx.com.pk/timeseries/eod/${encodeURIComponent(sym)}`, x => /\[\s*\d{9,13}\s*,\s*"?[\d.]+/.test(x), 25000);
       if (txt) {
         const m = new Map(); let k; rowRe.lastIndex = 0;
-        while ((k = rowRe.exec(txt))) { const t = Number(k[1]), c = Number(k[2]), v = Number(k[3]); if (c > 0) m.set(t, [t, c, v > 0 ? v : 0]); }
+        while ((k = rowRe.exec(txt))) { const t = Number(k[1]), c = Number(k[2]), v = Number(k[3]); if (c > 0) m.set(t, [t, c, v > 0 ? v : 0]); const o = Number(k[4]); if (o > 0 && Math.abs(o / c - 1) < 0.15) addBar(sym, t, 0, 0, o); }
+        saveBars(sym);
         const rows = [...m.values()].sort((a, b) => a[0] - b[0]);
         if (rows.length > 60) return store(rows);
       }
@@ -2314,6 +2340,7 @@
       Object.entries(PSX_CLOSE).forEach(([sym, [name, sector, close, chg, high, low, vol]]) => {
         let s = dbFind(sym); if (!s) { s = pend(sym, name, sector); state.stocks.push(s); }
         const rows = EOD[sym] || [], newer = rows.some(r => dbKey(r[0]) > day);
+        addBar(sym, t, high, low); saveBars(sym);
         if (!rows.some(r => dbKey(r[0]) === day)) { EOD[sym] = rows.concat([[t, close, vol]]).sort((a, b) => a[0] - b[0]); idbSet(sym, EOD[sym]); }
         if (newer || (done && s.price > 0)) return;
         Object.assign(s, { price: close, chg, vol, asOf: 'PSX close 21 Dec 2026' });
@@ -2325,6 +2352,7 @@
     }
     // ---- Daily high/low capture from PSX market watch (Mon-Fri, after the close). Runs only while the page is open. ----
     let HL = ld('psx_hl_v1', {}), hlBusy = false; // { 'yyyy-mm-dd': { SYM: [high, low, close, volume] } }
+    Object.entries(HL).forEach(([d, day]) => Object.entries(day).forEach(([sym, v]) => addBar(sym, dbDate(d), v[0], v[1])));
     async function captureHighLow() {
       const x = pkt(), after = x.dow === 5 ? 17 * 60 : 16 * 60;
       if (hlBusy || x.dow < 1 || x.dow > 5 || x.min < after || HL[x.date]) return;
@@ -2352,6 +2380,7 @@
           Object.assign(s, { price: C, dayHigh: H, dayLow: L, vol: V });
           if (s.w52High > 0) s.w52High = Math.max(s.w52High, H);
           if (s.w52Low > 0) s.w52Low = Math.min(s.w52Low, L);
+          addBar(sym, t, H, L); saveBars(sym);
           EOD[sym] = (EOD[sym] || []).filter(r => dbKey(r[0]) !== dbKey(t)).concat([[t, C, V]]).sort((a, b) => a[0] - b[0]); idbSet(sym, EOD[sym]);
         });
         state.lastSync = x.date + ' (PSX daily high/low)'; saveCache(); renderAll(); computeAlerts();
@@ -2368,6 +2397,7 @@
           const t = dbDate(date);
           Object.entries(db[date]).forEach(([sym, [H, L, C, V]]) => {
             const s = dbFind(sym); if (!s) return;
+            addBar(sym, t, H, L); saveBars(sym);
             const newer = (EOD[sym] || []).some(x => dbKey(x[0]) > dbKey(t));
             EOD[sym] = (EOD[sym] || []).filter(x => dbKey(x[0]) !== dbKey(t)).concat([[t, C, V]]).sort((a, b) => a[0] - b[0]); idbSet(sym, EOD[sym]);
             if (date === last && !newer) Object.assign(s, { price: C, dayHigh: H, dayLow: L, vol: V });
@@ -2382,20 +2412,20 @@
     // One-time history written by backfill.py
     async function loadHistory() {
       try {
-        if (ld('psx_hist_v1', 0)) return;
+        if (ld('psx_ohl_v1', 0)) return;
         const r = await fetch('https://raw.githubusercontent.com/fahadrehman1983-spec/Psx-auto/main/data/psx_history.json', { cache: 'no-store' }); if (!r.ok) return;
         const h = await r.json(), from = Date.now() / 1000 - 365 * 86400;
         Object.entries(h).forEach(([sym, rows]) => {
           const s = dbFind(sym); if (!s) return;
           const m = new Map();
-          rows.forEach(([d, C, V]) => { const t = dbDate(d); m.set(dbKey(t), [t, C, V]); });
+          rows.forEach(([d, C, V, H, L]) => { const t = dbDate(d); addBar(sym, t, H, L); m.set(dbKey(t), [t, C, V]); });
           (EOD[sym] || []).forEach(x => m.set(dbKey(x[0]), x));
           EOD[sym] = [...m.values()].sort((a, b) => a[0] - b[0]); idbSet(sym, EOD[sym]);
-          applyEOD(s);
+          saveBars(sym); applyEOD(s);
           const yr = rows.filter(x => dbDate(x[0]) >= from);
           if (yr.length) { s.w52High = Math.max(...yr.map(x => x[3])); s.w52Low = Math.min(...yr.map(x => x[4])); }
         });
-        try { localStorage.setItem('psx_hist_v1', '1'); } catch (e) {}
+        try { localStorage.setItem('psx_ohl_v1', '1'); } catch (e) {}
         saveCache(); renderAll(); computeAlerts();
       } catch (e) {}
     }
