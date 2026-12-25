@@ -482,7 +482,7 @@
             <span class="mono" id="totalScore">0 / 100</span>
           </div>
           <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-            <span id="verdictPill" class="verdict-pill v-accumulate">ACCUMULATE</span>
+            <span id="verdictPill" class="verdict-pill v-accumulate">CONSTRUCTIVE</span>
             <span id="verdictReason" style="font-size:12.5px;color:var(--muted);">Weighted across Fundamentals, Technicals & News.</span>
           </div>
         </div>
@@ -834,6 +834,10 @@
     </section>
     <section class="tab-panel" id="tab-screener">
       <div class="card">
+        <div class="card-title"><span>Market Leaders (trial, not advice)</span></div>
+        <div id="leadersBox" style="font-size:12px;">Waiting for price history.</div>
+      </div>
+      <div class="card">
         <div class="card-title">
           <span>KSE-100 Snapshot & Live Verdict Table</span>
           <button id="clearCacheBtn" style="font-size:11px;padding:4px 9px;">Reset Local Cache</button>
@@ -966,7 +970,7 @@
     'use strict';
     const ADMINS = ADMIN_EMAILS.map(e => String(e).trim().toLowerCase());
     // Personal data that follows each user to the cloud (market caches are not synced).
-    const SYNC_KEYS = ['psx_pf_v1', 'psx_wl_v1', 'psx_fin_v1', 'psx_div_v1', 'psx_inst_flow_v2', 'psx_rem', 'psx_custom_proxy'];
+    const SYNC_KEYS = ['psx_pf_v1', 'psx_wl_v1', 'psx_fin_v1', 'psx_div_v1', 'psx_inst_flow_v2', 'psx_rem', 'psx_custom_proxy', 'psx_leaders_log'];
     const SES_KEY = 'psx_sb_session_v1', OWNER_KEY = 'psx_data_owner', RL_KEY = 'psx_reload_once', MSG_KEY = 'psx_gate_msg';
     const $ = id => document.getElementById(id);
     const norm = e => String(e || '').trim().toLowerCase();
@@ -1092,6 +1096,7 @@
     }
     function showApp(offline) {
       live = true;
+      if (offline) dirty().forEach(queue);
       document.body.classList.add('authed');
       $('auPass').value = ''; $('auPass2').value = ''; say('auMsg', '', '');
       $('auWho').textContent = 'Signed in as ' + S.email + (isAdmin(S.email) ? ' · Admin' : '');
@@ -1110,7 +1115,7 @@
     }
     async function signOut() {
       live = false; await flush();
-      if (pending.size && !confirm('Some recent changes have not reached the cloud yet. Sign out anyway and lose them?')) { live = true; return; }
+      if ((pending.size || dirty().length) && !confirm('Some recent changes have not reached the cloud yet. Sign out anyway and lose them?')) { live = true; return; }
       try { await api('/auth/v1/logout', { method: 'POST', token: S.at }); } catch (e) {}
       wipeLocal(); oRem.call(localStorage, OWNER_KEY); clearSession(); location.reload();
     }
@@ -1488,16 +1493,16 @@
       const fund = f > 0 && !stock.pending;
       if (fund && f >= 65 && score < -20) cf.push('Fundamentals look cheap but technicals are weak: accumulate only in small tranches after the trend turns.');
       if (fund && f < 45 && score > 30) cf.push('Strong momentum without valuation support: a trade, not an investment.');
-      const stance = score >= 40 ? 'TECH SETUP' : score >= 15 ? 'ACCUMULATE' : score > -15 ? 'HOLD' : score > -40 ? 'REDUCE' : 'SELL';
+      const stance = score >= 40 ? 'TECH SETUP' : score >= 15 ? 'CONSTRUCTIVE' : score > -15 ? 'MIXED' : score > -40 ? 'WEAKENING' : 'WEAK';
       const conf = align * 0.5 + (dm.adx >= 25 ? 0.3 : dm.adx >= 20 ? 0.2 : 0.1) + (real ? 0.2 : 0.05), confLbl = conf >= 0.75 ? 'High' : conf >= 0.55 ? 'Medium' : 'Low';
       const rec = cs.slice(-20), sup = Math.min(...rec.map(x => x.low)), res = Math.max(...rec.map(x => x.high)), stop = px - 2 * dm.atr;
-      const say = { 'NO DATA': 'Not enough price history.', 'TECH SETUP': 'Trend, momentum and candles agree. Entries are reasonable; protect below the stop level.', ACCUMULATE: 'Constructive but not fully confirmed. Add in stages rather than all at once.', HOLD: 'Mixed evidence, no clear edge. Keep existing holdings; do not add until price closes above resistance or the trend turns.', REDUCE: 'Weakening structure. Trim into any bounce and tighten stops.', SELL: 'Trend and momentum agree on the downside. Exit or avoid until price recovers above the 50-day EMA.' }[stance];
+      const say = { 'NO DATA': 'Not enough price history.', 'TECH SETUP': 'Trend, momentum and candles agree.', CONSTRUCTIVE: 'Positive but not fully confirmed.', MIXED: 'Mixed evidence, no clear direction.', WEAKENING: 'The price structure is weakening.', WEAK: 'Trend and momentum point downward.' }[stance];
       return { score, stance, align, conf, confLbl, real, rows: S, bull, bear, neu, fam, cf, mat, labels: ser.map(x => x[0]), avgAbs, negs, top: off.slice().sort((x, y) => y.c - x.c).slice(0, 2), cdl, say, sup, res, stop, atr: dm.atr, adx: dm.adx, squeeze, conflicts: cf };
     }
     function renderDeepTech(stock, sc) {
       const d = sc.deep; if (!d) return;
       const col = x => x > 0 ? '#10b981' : x < 0 ? '#ef4444' : '#8ea0c0', lab = x => x >= 2 ? 'Strong Bullish' : x > 0 ? 'Bullish' : x <= -2 ? 'Strong Bearish' : x < 0 ? 'Bearish' : 'Neutral';
-      const sc2 = { 'NO DATA': '#94a3b8', 'TECH SETUP': '#10b981', ACCUMULATE: '#34d399', HOLD: '#f59e0b', REDUCE: '#fb923c', SELL: '#ef4444' }[d.stance], g = id => document.getElementById(id);
+      const sc2 = { 'NO DATA': '#94a3b8', 'TECH SETUP': '#10b981', CONSTRUCTIVE: '#34d399', MIXED: '#f59e0b', WEAKENING: '#fb923c', WEAK: '#ef4444' }[d.stance], g = id => document.getElementById(id);
       g('techSignalLabel').textContent = `${d.stance} · ${Math.round(d.align * 100)}% aligned · ${d.real ? 'real EOD' : 'no history'}`;
       g('dtStance').innerHTML = `<span style="color:${sc2}">${d.stance}</span> (${d.score > 0 ? '+' : ''}${Math.round(d.score)})`;
       const bar = (n0, v) => `<div style="display:flex;align-items:center;gap:8px;font-size:12px;margin:3px 0;"><span style="width:92px;color:var(--muted)">${n0}</span><div style="flex:1;height:6px;background:var(--surface-2);border-radius:3px;position:relative;"><div style="position:absolute;left:${v >= 0 ? 50 : 50 + v * 50}%;width:${Math.abs(v) * 50}%;height:6px;border-radius:3px;background:${col(v)}"></div></div><span class="mono" style="width:38px;text-align:right;color:${col(v)}">${Math.round(v * 100)}</span></div>`;
@@ -1520,7 +1525,8 @@
       if (/bank/i.test(sec)) { peT = [5, 7, 9]; dyT = [10, 7]; roeT = [22, 16]; }
       else if (/cement|fertili|oil|gas|power|refinery|e&p|omc/i.test(sec)) { peT = [6, 8.5, 11]; if (/fertili|power/i.test(sec)) dyT = [10, 7]; }
       else if (/tech|food|pharma/i.test(sec)) { peT = [10, 15, 20]; dyT = [6, 3]; }
-      const a = (((typeof FIN !== 'undefined' && FIN[stock.sym]) || []).slice()).sort((x, y) => x.y - y.y);
+      let rowsF = []; try { rowsF = FIN[stock.sym] || []; } catch (e) {} // FIN is declared later in the file
+      const a = rowsF.slice().sort((x, y) => x.y - y.y);
       const l = a[a.length - 1], prv = a[a.length - 2], have = [], miss = [];
       const mark = (name, ok) => (ok ? have : miss).push(name);
       let f = 50;
@@ -1568,15 +1574,15 @@
       const total = Math.round(f * 0.5 + t * 0.5) /* news is shown for information only */;
 
       const hlCover = candles.filter(c => c.hl).length / candles.length;
-      let verdict = 'HOLD', vClass = 'v-hold', reason = 'Balanced valuation and momentum; monitor next quarterly results.';
+      let verdict = 'MIXED', vClass = 'v-hold', reason = 'Balanced valuation and momentum; monitor next quarterly results.';
       if (total >= 76 && dt.real && hlCover >= 0.8 && fx.have >= 3 && dt.score >= 40 && dt.align >= 0.6 && f >= 55 && dt.cf.length < 2) {
         verdict = 'TECH SETUP'; vClass = 'v-buy';
         reason = 'Strong valuation support, attractive yield/margin profile, and constructive technical setup.';
       } else if (total >= 64 && dt.score >= 0) {
-        verdict = 'ACCUMULATE'; vClass = 'v-accumulate';
-        reason = 'Solid long-term compounder; consider staggered entries on intraday dips.';
+        verdict = 'CONSTRUCTIVE'; vClass = 'v-accumulate';
+        reason = 'Fundamental and technical scores are reasonably positive.';
       } else if (total < 46 || (dt.real && dt.score <= -40 && f < 60)) {
-        verdict = 'SELL'; vClass = 'v-sell';
+        verdict = 'WEAK'; vClass = 'v-sell';
         reason = 'Weak technical structure or stretched valuation relative to near-term catalysts.';
       }
 
@@ -2061,7 +2067,54 @@
       const f = v => String(v == null ? '' : v).replace(/[<>"'`]/g, c => ({ '<': '‹', '>': '›', '"': '”', "'": '’', '`': '’' }[c]));
       state.stocks.forEach(x => { x.sym = f(x.sym); x.name = f(x.name); x.sector = f(x.sector); });
     }
+    // Trial rule, as backtested: market up, top 20% of liquid stocks by 63-day return, 20-session trades
+    function renderLeaders() {
+      const box = document.getElementById('leadersBox'), KEY = 'psx_leaders_log';
+      const today = dbKey(Date.now()), pkHour = new Date(Date.now() + 18000000).getUTCHours();
+      const all = [];
+      state.stocks.forEach(s => {
+        const r = (EOD[s.sym] || []).map(x => ({ d: dbKey(x[0]), c: x[1], v: x[2] || 0 })).filter(x => x.d < today || pkHour >= 17);
+        if (r.length > 63) all.push({ sym: s.sym, r });
+      });
+      const liquid = (r, i) => i >= 19 && r[i].c >= 5 && r.slice(i - 19, i + 1).reduce((a, x) => a + x.v, 0) / 20 >= 100000;
+      const last = all.reduce((m, a) => Math.max(m, a.r[a.r.length - 1].d), 0);
+      const now = all.filter(a => a.r[a.r.length - 1].d === last && liquid(a.r, a.r.length - 1)).map(a => {
+        const r = a.r, n = r.length - 1;
+        return { sym: a.sym, ret: r[n].c / r[n - 63].c - 1, up: r[n].c > r.slice(n - 49, n + 1).reduce((t, x) => t + x.c, 0) / 50 };
+      });
+      let log = []; try { log = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) {}
+      const day = k => new Date(k * 86400000).toISOString().slice(0, 10);
+      let head, picks = [];
+      if (now.length < 50 || today - last > 7) head = 'Not enough recent history. Tap Sync History.';
+      else {
+        const breadth = now.filter(x => x.up).length / now.length;
+        picks = breadth > 0.5 ? now.slice().sort((a, b) => b.ret - a.ret).slice(0, Math.ceil(now.length * 0.2)) : [];
+        head = 'Prices to ' + day(last) + '. ' + Math.round(breadth * 100) + '% of liquid stocks are above their 50-day average: ' + (picks.length ? 'market up.' : 'market not up, so no picks.');
+      }
+      let changed = false;
+      picks.forEach(x => { if (!log.some(e => e.s === x.sym && last - e.d < 30)) { log.push({ s: x.sym, d: last }); changed = true; } });
+      // settle picks: buy at the next close, sell 20 sessions later, 0.5% costs
+      const bySym = {}; all.forEach(a => bySym[a.sym] = a.r);
+      log.forEach(e => {
+        const r = bySym[e.s]; if (e.net !== undefined || !r) return;
+        const i = r.findIndex(x => x.d > e.d); if (i < 0 || !r[i + 20]) return;
+        const a = r[i].d, b = r[i + 20].d; let t = 0, n = 0;
+        all.forEach(o => { const p = o.r.findIndex(x => x.d === a), q = o.r.findIndex(x => x.d === b); if (p >= 0 && q > p && liquid(o.r, p)) { const g = o.r[q].c / o.r[p].c - 1; if (Math.abs(g) < 0.6) { t += g; n++; } } });
+        if (!n) return;
+        e.net = +(r[i + 20].c / r[i].c - 1.005).toFixed(4); e.ex = +(e.net - t / n).toFixed(4);
+        e.odd = r.slice(i + 1, i + 21).some((x, k) => Math.abs(x.c / r[i + k].c - 1) > 0.12); changed = true;
+      });
+      if (changed) try { localStorage.setItem(KEY, JSON.stringify(log)); } catch (e) {}
+      const done = log.filter(e => e.net !== undefined && !e.odd), avg = k => (done.reduce((t, e) => t + e[k], 0) / done.length * 100).toFixed(2) + '%';
+      box.textContent = '';
+      [head,
+        picks.length ? 'Leaders: ' + picks.map(x => x.sym + ' (' + (x.ret * 100).toFixed(0) + '%)').join(', ') : '',
+        'Log: ' + log.length + ' picks' + (log.length ? ' since ' + day(Math.min(...log.map(e => e.d))) : '') + ', ' + done.length + ' completed.' + (done.length ? ' Average ' + avg('net') + ', vs market ' + avg('ex') + '.' : ''),
+        'Picks are recorded only on days you open the app with fresh history.'
+      ].forEach(t => { if (t) { const d = document.createElement('div'); d.style.marginBottom = '6px'; d.textContent = t; box.appendChild(d); } });
+    }
     function renderScreener() {
+      try { renderLeaders(); } catch (e) { console.warn('leaders', e); }
       cleanStocks();
       const q = (document.getElementById('scrSearch').value || '').toLowerCase(), sec = document.getElementById('scrSector').value, so = document.getElementById('scrSort').value;
       const list = state.stocks.filter(s => (!sec || (sec === '__watch' ? wl.includes(s.sym) : s.sector === sec)) && (!q || (s.sym + ' ' + s.name).toLowerCase().includes(q))).map(s => ({ s, sc: computeScores(s) }));
@@ -2077,7 +2130,7 @@
             <td class="mono px">${s.price.toFixed(2)}</td>
             <td class="mono">${sc.pe.toFixed(2)}x</td>
             <td class="mono">${sc.dy.toFixed(2)}%</td>
-            <td><span class="badge ${sc.verdict === 'TECH SETUP' ? 'badge-live' : sc.verdict === 'SELL' ? 'badge-err' : 'badge-snap'}">${sc.verdict}</span></td><td class="mono">${sc.total}</td>
+            <td><span class="badge ${sc.verdict === 'TECH SETUP' ? 'badge-live' : sc.verdict === 'WEAK' ? 'badge-err' : 'badge-snap'}">${sc.verdict}</span></td><td class="mono">${sc.total}</td>
           </tr>
         `;
       }).join('');
@@ -2722,7 +2775,7 @@
       if (y < 100) y += 2000; if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31 && y > 1990 && y < 2100)) return 0;
       return Date.UTC(y, m - 1, d) / 1000 - 18000;
     }
-    const dbKey = t => Math.floor(((t > 1e12 ? t / 1000 : t) + 18000) / 86400); // Pakistan calendar day
+    function dbKey(t) { return Math.floor(((t > 1e12 ? t / 1000 : t) + 18000) / 86400); } // Pakistan calendar day
     function dbParse(text) {
       text = String(text).replace(/^\uFEFF/, ''); const first = text.split(/\r?\n/).find(l => l.trim()) || '';
       const d = first.includes('\t') ? '\t' : (first.split(';').length > first.split(',').length ? ';' : ',');
@@ -3173,7 +3226,7 @@
       cand.forEach((z, i) => {
         z.w = res[i];
         const rk = secRank(z.r.sc.map(q => q.x.ret5));
-        z.picks = z.r.sc.map((q, j) => ({ q, k: q.sc.total + 20 * rk[j] / 100 })).filter(p => p.q.sc.verdict !== 'SELL').sort((x, y) => y.k - x.k).slice(0, 2).map(p => p.q);
+        z.picks = z.r.sc.map((q, j) => ({ q, k: q.sc.total + 20 * rk[j] / 100 })).filter(p => p.q.sc.verdict !== 'WEAK').sort((x, y) => y.k - x.k).slice(0, 2).map(p => p.q);
       });
       return { cand, cash };
     }
@@ -3409,7 +3462,7 @@
       if (mm) lines.push(`Holdings (${mS ? 'company' : 'sector'}): <b class="${mm.st === 'Accumulating' ? 'pos' : mm.st === 'Withdrawing' ? 'neg' : ''}">${mm.st}</b> <span class="mono">${mm.hasW ? `avg weight ${mm.aP.toFixed(2)}% → ${mm.aN.toFixed(2)}%${mf.prv ? ` (${mm.dW >= 0 ? '+' : ''}${mm.dW.toFixed(2)}pp)` : ''}` : `value ${fmtMoney(mm.vP)} → ${fmtMoney(mm.vN)}`}, ${mm.hNn} fund${mm.hNn === 1 ? '' : 's'}</span>`);
       const mfTxt = lines.length ? lines.join('<br>') : (mf || lp ? 'Not found in the imported fund data.' : 'No mutual fund data yet.');
       const fxTxt = !fx ? 'No foreign flow data yet.' : !xx ? 'Not found in the imported foreign flow data.' : `${xS ? 'Company' : 'Sector (' + cEsc(st.sector) + ')'}: <b class="${xx.n5 > 0 ? 'pos' : xx.n5 < 0 ? 'neg' : ''}">${xx.n5 > 0 ? 'Net buying' : xx.n5 < 0 ? 'Net selling' : 'Flat'}</b><br><span class="mono">${fxFmt(xx.n5)} ${fxUnit()} over the last ${fx.L.length} session${fx.L.length === 1 ? '' : 's'}</span>`;
-      const good = /SETUP|ACCUM/.test(sc.verdict), bad = /SELL|REDUCE/.test(sc.verdict), sigs = [mfSig, fxSig].filter(x => x !== null), up = sigs.filter(x => x > 0).length, dn = sigs.filter(x => x < 0).length;
+      const good = /SETUP|CONSTRUCTIVE/.test(sc.verdict), bad = /WEAK|WEAKENING/.test(sc.verdict), sigs = [mfSig, fxSig].filter(x => x !== null), up = sigs.filter(x => x > 0).length, dn = sigs.filter(x => x < 0).length;
       let msg = '', col = 'var(--muted)';
       if (!sigs.length) msg = 'Fetch fund and foreign flow data to see whether institutions agree with this stock’s verdict.';
       else if (good && dn && !up) { msg = 'Verdict is constructive, but institutional money is leaving. Selling pressure can persist even in a strong company, so stage entries and wait for flow to stabilise.'; col = 'var(--amber)'; }
@@ -3906,7 +3959,7 @@
             const fresh = last && Date.now() - (last > 1e12 ? last : last * 1000) < 864e5;
             if (!fresh && !(await fetchEOD(s.sym))) failed++;
             const r = score(EOD[s.sym]);
-            if (r) { const q = s.pending ? null : computeScores(s); results.push({ sym: s.sym, sector: s.sector, tech: summary(hl[s.sym]), f: q ? q.f : null, weak: !!q && (q.f < 45 || q.verdict === 'SELL'), ...r }); }
+            if (r) { const q = s.pending ? null : computeScores(s); results.push({ sym: s.sym, sector: s.sector, tech: summary(hl[s.sym]), f: q ? q.f : null, weak: !!q && (q.f < 45 || q.verdict === 'WEAK'), ...r }); }
           } catch (e) { failed++; }
           scanned++;
           $('pkMsg').textContent = `Scanned ${scanned} of ${total} stocks in ${Object.keys(groups).length} sectors` + (failed ? `, ${failed} could not refresh` : '');
