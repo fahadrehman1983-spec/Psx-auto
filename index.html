@@ -1611,7 +1611,7 @@
     var CUSTOM_PROXY_KEY = 'psx_custom_proxy';
     var DEFAULT_PROXY = 'https://psx-relay.fahadrehman1983.workers.dev/?url='; // your Cloudflare relay (used unless you set another via ⚙ Data Proxy)
     function resetRoutes() { ROUTE_STATS = {}; }
-    function routeReport() { return Object.keys(ROUTE_STATS).map(n => `${n}: ${ROUTE_STATS[n].last}`).join(' · ') || 'no route tried yet'; }
+    function routeReport(kind) { return Object.keys(ROUTE_STATS).filter(n => !kind || n.endsWith(':' + kind)).map(n => `${n}: ${ROUTE_STATS[n].last}`).join(' · ') || 'no route tried yet'; }
     // Best-effort fallback for 5-year history when PSX itself is unreachable: Yahoo Finance (PSX tickers use the .KA suffix). Returns [timestamp(s), close, volume] rows.
     function parseYahoo(txt) {
       let j; try { j = parseJsonLoose(txt); } catch (e) { return null; }
@@ -1633,7 +1633,7 @@
       return r;
     }
     async function psxText(url, accept = () => true, ms = 9000, maxRoutes = 99) {
-      const kind = (/dps\.psx\.com\.pk\/([a-z]+)/i.exec(url) || [])[1] || 'x'; // stats are kept per page type (eod, company, screener) so one 404 does not disable a route for everything
+      const kind = (/dps\.psx\.com\.pk\/([a-z]+)/i.exec(url) || [])[1] || (/^https?:\/\/(?:www\.|query1\.)?([a-z0-9-]+)/i.exec(url) || [])[1] || 'x'; // stats are kept per page type (eod, company, screener) so one 404 does not disable a route for everything
       const key = r => r.n + ':' + kind;
       const RT = routesFor(url).sort((a, b) => ((ROUTE_STATS[key(b)] || {}).ok || 0) - ((ROUTE_STATS[key(a)] || {}).ok || 0)); // routes that worked go first
       for (const r of RT.slice(0, maxRoutes)) {
@@ -3653,14 +3653,27 @@
     }
 
     // ---- automatic fetch (Business Recorder republishing NCCPL FIPI / LIPI) ----
+    // Business Recorder can split the data into several tables with the same header: join them all
+    function instMerge(tables) {
+      const isHead = r => r.some(c => /client\s*type/i.test(c)) && r.some(c => /sector/i.test(c));
+      let head = null; const body = [];
+      tables.forEach(t => {
+        const i = t.findIndex(isHead);
+        if (i >= 0 && !head) head = t[i];
+        if (head) t.forEach(r => { if (!isHead(r) && r.length === head.length) body.push(r); });
+      });
+      return body.length ? [head, ...body].map(r => r.join('\t')).join('\n') : '';
+    }
     function instHtmlToTsv(src) {
       try {
         if (/<table[\s>]/i.test(src)) {
           const doc = new DOMParser().parseFromString(src, 'text/html');
           const ts = [...doc.querySelectorAll('table')].map(t => [...t.querySelectorAll('tr')].map(r => [...r.querySelectorAll('th,td')].map(c => c.textContent.replace(/\s+/g, ' ').trim()))).filter(t => t.length > 2).sort((a, b) => b.length - a.length);
+          const all = instMerge(ts); if (all) return all;
           if (ts.length) return ts[0].map(r => r.join('\t')).join('\n');
         }
-        const md = mdTables(src).filter(t => t.length > 2).sort((a, b) => b.length - a.length);
+        const raw = mdTables(src), all = instMerge(raw); if (all) return all;
+        const md = raw.filter(t => t.length > 2).sort((a, b) => b.length - a.length);
         if (md.length) return md[0].map(r => r.join('\t')).join('\n');
       } catch (e) {}
       return '';
@@ -3678,7 +3691,7 @@
       }
       btn.disabled = false;
       if (n) { INST.auto[kind] = Date.now(); instSave(); msg.textContent = `Updated: ${n} rows read, latest session ${latest}. Source: Business Recorder, republishing NCCPL ${kind === 'fx' ? 'FIPI' : 'LIPI'} data.`; renderInst(); }
-      else if (!quiet || err) msg.innerHTML = `<span style="color:var(--amber)">Auto-fetch did not work (${cEsc(err || 'unknown problem')}). The website may be blocking the relay. Open the ${kind === 'fx' ? 'FIPI' : 'LIPI'} table on <a href="${cEsc(base)}" target="_blank" rel="noopener">Business Recorder ↗</a>, copy it, and paste it under “Paste a table instead”. [${cEsc(routeReport())}]</span>`;
+      else if (!quiet || err) msg.innerHTML = `<span style="color:var(--amber)">Auto-fetch did not work (${cEsc(err || 'unknown problem')}). The website may be blocking the relay. Open the ${kind === 'fx' ? 'FIPI' : 'LIPI'} table on <a href="${cEsc(base)}" target="_blank" rel="noopener">Business Recorder ↗</a>, copy it, and paste it under “Paste a table instead”. [${cEsc(routeReport('brecorder'))}]</span>`;
     }
     const instStale = k => !INST.auto[k] || Date.now() - INST.auto[k] > 6 * 3600 * 1000;
 
