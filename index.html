@@ -385,6 +385,10 @@
     .status-strip { font-size:12px; }
     @media (max-width:640px) { header { position:static; } .controls { width:100%; } #symCombo { flex:1 1 100%; } #tools { margin-left:auto; } #toolMenu { right:0; } }
   </style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b1220">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </head>
 <body>
   <header>
