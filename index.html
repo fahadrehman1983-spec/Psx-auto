@@ -4432,5 +4432,47 @@
   render(); setInterval(render, 1000);
 })();
 </script>
+<script>
+(() => {
+  const DATA = 'psx_inst_flow_v2', URLK = 'psx_cloud_url', KEYK = 'psx_cloud_key';
+  const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+  const ask = (k, msg) => {
+    let v = get(k);
+    if (!v) { v = (prompt(msg) || '').trim(); if (v) localStorage.setItem(k, v); }
+    return v;
+  };
+  async function sync(method) {
+    const url = ask(URLK, 'Flows Worker address (https://….workers.dev)');
+    const key = url && ask(KEYK, 'ADMIN_KEY password');
+    if (!url || !key) return;
+    const body = method === 'PUT' ? get(DATA) : undefined;
+    if (method === 'PUT' && !body) return alert('No flow data on this device yet.');
+    if (!confirm(method === 'PUT' ? 'Replace the cloud copy with this device’s data?' : 'Replace this device’s flow data with the cloud copy?')) return;
+    try {
+      const res = await fetch(url.replace(/\/+$/, '') + '/flows', { method, body, headers: { Authorization: 'Bearer ' + key } });
+      const out = await res.json();
+      if (!res.ok) {
+        if (res.status === 401) localStorage.removeItem(KEYK);
+        throw new Error(out.error || 'HTTP ' + res.status);
+      }
+      if (method === 'PUT') return alert('Saved to cloud.');
+      localStorage.setItem(DATA, out.data);
+      location.reload();
+    } catch (e) {
+      if (e instanceof TypeError) localStorage.removeItem(URLK);
+      alert('Cloud sync failed: ' + e.message);
+    }
+  }
+  const bar = document.createElement('div');
+  bar.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:9999;display:flex;gap:6px';
+  [['☁ Save flows', 'PUT'], ['☁ Load flows', 'GET']].forEach(([label, method]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = label; b.onclick = () => sync(method);
+    b.style.cssText = 'padding:8px 10px;border-radius:8px;border:1px solid #38bdf8;background:#131c30;color:#fff;font-size:12px';
+    bar.appendChild(b);
+  });
+  document.body.appendChild(bar);
+})();
+</script>
 </body>
 </html>
