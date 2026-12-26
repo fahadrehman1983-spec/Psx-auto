@@ -519,6 +519,7 @@
       <button class="tab-btn" data-tab="screener">KSE-100 Overview & Storage</button>
     </div>
 
+      <div class="card" id="tradePlan"></div>
     <section class="tab-panel" id="tab-market"><div class="card">
       <div class="card-title"><span>KSE-100 index</span><span class="mono" id="mkStamp">Loading…</span></div>
       <div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline">
@@ -616,7 +617,6 @@
 
     <!-- PILLAR 2: TECHNICALS -->
     <section class="tab-panel" id="tab-technicals">
-      <div class="card" id="tradePlan"></div>
       <div class="card">
         <div class="card-title">
           <span>Candlestick Price Action & AI Overlays</span>
@@ -1913,23 +1913,31 @@
       const f = v => v == null ? 'n/a' : v.toFixed(2);
       const plan = (x, sell) => {
         const P = (x.high + x.low + x.close) / 3, R = x.high - x.low;
-        return sell ? { e: 2 * P - x.low, t: x.low - 2 * (x.high - P), s: P + R } : { e: 2 * P - x.high, t: x.high + 2 * (P - x.low), s: P - R };
+        return sell ? { e: 2 * P - x.low, t: x.low - 2 * (x.high - P), s: P + R } : { e: 2 * P - x.high, t: P + R, s: P - R };
       };
       const x = cs[cs.length - 1], s30 = sma(30), sell = x.close < s30, rsi = calcRSI(cs.map(c => c.close), 14).pop();
       const off = cl.length - cs.length;
-      let n = 0, tg = 0, st = 0, win = 0, sum = 0;
-      for (let i = 1; i < cs.length; i++) {
-        const y = cs[i - 1], d = cs[i], m = sma(30, off + i);
-        if (!y.hl || !d.hl || m == null) continue;
-        const sl = y.close < m, p = plan(y, sl);
-        if (d.high < p.e || d.low > p.e) continue;
-        n++;
-        let exit = d.close;
-        if (sl ? d.high >= p.s : d.low <= p.s) { exit = p.s; st++; }
-        else if (sl ? d.low <= p.t : d.high >= p.t) { exit = p.t; tg++; }
-        const r = (sl ? p.e - exit : exit - p.e) / p.e * 100;
-        sum += r; if (r > 0) win++;
-      }
+      const test = (side, hold) => {
+        const k = { n: 0, tg: 0, st: 0, win: 0, sum: 0 };
+        for (let i = 1; i + hold <= cs.length; i++) {
+          const y = cs[i - 1], m = sma(30, off + i);
+          if (!y.hl || m == null || (y.close < m) !== side || !cs.slice(i, i + hold).every(c => c.hl)) continue;
+          const p = plan(y, side);
+          if (cs[i].high < p.e || cs[i].low > p.e) continue;
+          k.n++;
+          let exit = null;
+          for (let j = i; j < i + hold && exit == null; j++) {
+            const d = cs[j];
+            if (side ? d.high >= p.s : d.low <= p.s) { exit = p.s; k.st++; }
+            else if (side ? d.low <= p.t : d.high >= p.t) { exit = p.t; k.tg++; }
+          }
+          if (exit == null) exit = cs[i + hold - 1].close;
+          const r = (side ? p.e - exit : exit - p.e) / p.e * 100;
+          k.sum += r; if (r > 0) k.win++;
+        }
+        return k;
+      };
+      const stats = (label, k) => `<div style="font-size:12.5px;padding:3px 0"><b>${label}</b>: ` + (k.n ? `${k.n} trades, target ${k.tg}, stop ${k.st}, profitable ${Math.round(k.win / k.n * 100)}%, average ${(k.sum / k.n).toFixed(2)}%` : 'no trades') + '</div>';
       const row = (k, v) => `<div style="display:flex;justify-content:space-between;padding:5px 0;font-size:14px"><span style="color:var(--muted)">${k}</span><b class="mono">${v}</b></div>`;
       const hr = '<div style="border-top:1px solid var(--muted);opacity:.3;margin:8px 0"></div>';
       let out = `<div class="card-title"><span>Trade Plan: next session</span><b style="color:${x.hl ? (sell ? '#ef4444' : '#10b981') : '#f59e0b'}">${x.hl ? (sell ? 'SELL' : 'BUY') : 'WAIT'}</b></div>`;
@@ -1940,9 +1948,16 @@
       } else out += '<div style="font-size:13px">Levels need the latest session’s high and low.</div>';
       out += hr + row('RSI (14)', f(rsi)) + row('30-SMA', f(s30)) + row('100-SMA', f(sma(100))) + row('200-SMA', f(sma(200))) +
         hr + row('Open', x.hl ? f(x.open) : 'n/a') + row('High', x.hl ? f(x.high) : 'n/a') + row('Low', x.hl ? f(x.low) : 'n/a') + row('Last', f(x.close)) +
-        hr + '<b style="font-size:13px">Past results of these levels (same day, no costs)</b>' +
-        (n ? row('Trades triggered', n) + row('Target hit', tg) + row('Stop hit', st) + row('Profitable', Math.round(win / n * 100) + '%') + row('Average per trade', (sum / n).toFixed(2) + '%') : '<div style="font-size:13px">No testable sessions.</div>') +
-        `<div style="font-size:11.5px;color:var(--muted);margin-top:8px">High/low available for ${cs.filter(c => c.hl).length} of ${cs.length} candles. Sell if last is below the 30-SMA, else Buy (our assumption). If a day touched both stop and target, the stop is counted. Not advice.</div>`;
+        hr + '<b style="font-size:13px">Past results (before costs)</b>' +
+        stats('Buy, same day', test(false, 1)) + stats('Buy, up to 5 days', test(false, 5)) +
+        stats('Sell, same day', test(true, 1)) + stats('Sell, up to 5 days', test(true, 5));
+      if (x.hl) {
+        const P = (x.high + x.low + x.close) / 3, R = x.high - x.low;
+        out += hr + '<b style="font-size:13px">Workings</b>' + row('Pivot (H+L+Last)/3', f(P)) + row('Range H−L', f(R)) +
+          row('S1 = 2P−H', f(2 * P - x.high)) + row('S2 = P−Range', f(P - R)) + row('S3 = L−2(H−P)', f(x.low - 2 * (x.high - P))) +
+          row('R1 = 2P−L', f(2 * P - x.low)) + row('R2 = P+Range', f(P + R));
+      }
+      out += `<div style="font-size:11.5px;color:var(--muted);margin-top:8px">Buy: entry S1, target R2, stop S2. Sell: entry R1, target S3, stop R2. Sell if last is below the 30-SMA, else Buy (inferred from 3 tickets). Daily bars cannot show which price came first, so results may be optimistic. High/low on ${cs.filter(c => c.hl).length} of ${cs.length} candles. Not advice.</div>`;
       box.innerHTML = out;
     }
 
