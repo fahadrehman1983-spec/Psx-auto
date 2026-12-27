@@ -3046,7 +3046,7 @@ function indVotes(H,L,C,V,i){
           let n = 0; Object.keys(by).forEach(sy => { dbMerge(sy, by[sy]); n++; }); saveCache(); return n; } }
     ];
     // Ratios history: one row per stock per year, kept in this browser
-    const RATIO_NAMES = ["Market Cap (PKR m)", "Market Cap Growth %", "Enterprise Value (PKR m)", "Close Price", "PE", "Forward PE", "PS", "PB", "P/TBV", "P/FCF", "P/OCF", "PEG", "EV/Sales", "EV/EBITDA", "EV/EBIT", "EV/FCF", "Debt/Equity", "Debt/EBITDA", "Debt/FCF", "Net Debt/Equity", "Net Debt/EBITDA", "Net Debt/FCF", "Asset Turnover", "Inventory Turnover", "Quick Ratio", "Current Ratio", "ROE %", "ROA %", "ROIC %", "ROCE %", "Earnings Yield %", "FCF Yield %", "Payout Ratio %", "Buyback Yield %", "Total Shareholder Return %"];
+    const RATIO_NAMES = ["Market Cap (PKR m)", "Market Cap Growth %", "Enterprise Value (PKR m)", "Close Price", "PE", "Forward PE", "PS", "PB", "P/TBV", "P/FCF", "P/OCF", "PEG", "EV/Sales", "EV/EBITDA", "EV/EBIT", "EV/FCF", "Debt/Equity", "Debt/EBITDA", "Debt/FCF", "Net Debt/Equity", "Net Debt/EBITDA", "Net Debt/FCF", "Asset Turnover", "Inventory Turnover", "Quick Ratio", "Current Ratio", "ROE %", "ROA %", "ROIC %", "ROCE %", "Earnings Yield %", "FCF Yield %", "Payout Ratio %", "Buyback Yield %", "Total Shareholder Return %", "Dividend Yield %"];
     const ratioNorm = h => h.replace(/\(.*?\)/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
     let RATIOS = {}; try { RATIOS = JSON.parse(localStorage.getItem('psx_ratios_v1')) || {}; } catch (e) {}
     RATIO_NAMES.forEach((n, i) => DB_ALIAS['x' + i] = [ratioNorm(n)]);
