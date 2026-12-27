@@ -3045,6 +3045,32 @@ function indVotes(H,L,C,V,i){
           if (bad) E.push(`${bad} rows skipped: unreadable date or close`);
           let n = 0; Object.keys(by).forEach(sy => { dbMerge(sy, by[sy]); n++; }); saveCache(); return n; } }
     ];
+    // Ratios history: one row per stock per year, kept in this browser
+    const RATIO_NAMES = ["Market Cap (PKR m)", "Market Cap Growth %", "Enterprise Value (PKR m)", "Close Price", "PE", "Forward PE", "PS", "PB", "P/TBV", "P/FCF", "P/OCF", "PEG", "EV/Sales", "EV/EBITDA", "EV/EBIT", "EV/FCF", "Debt/Equity", "Debt/EBITDA", "Debt/FCF", "Net Debt/Equity", "Net Debt/EBITDA", "Net Debt/FCF", "Asset Turnover", "Inventory Turnover", "Quick Ratio", "Current Ratio", "ROE %", "ROA %", "ROIC %", "ROCE %", "Earnings Yield %", "FCF Yield %", "Payout Ratio %", "Buyback Yield %", "Total Shareholder Return %"];
+    const ratioNorm = h => h.replace(/\(.*?\)/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    let RATIOS = {}; try { RATIOS = JSON.parse(localStorage.getItem('psx_ratios_v1')) || {}; } catch (e) {}
+    RATIO_NAMES.forEach((n, i) => DB_ALIAS['x' + i] = [ratioNorm(n)]);
+    DB_TABS.push({ id: 'ratios', name: 'Ratios history', icon: '🧮', fields: [['sym', 'SYMBOL'], ['year', 'YEAR']].concat(RATIO_NAMES.map((n, i) => ['x' + i, n])), req: ['sym', 'year'],
+      help: 'One row per stock per year. YEAR is a fiscal year such as 2026, or Current. Blank cells keep the stored value.', link: s => 'https://stockanalysis.com/quote/psx/' + s + '/financials/ratios/',
+      status(s) { return RATIOS[s.sym] ? { s: 'ok', m: [] } : { s: 'miss', m: ['ratios'] }; },
+      run(objs, E) {
+        const done = new Set(); let n = 0;
+        objs.forEach(o => { const sym = dbSym(o.sym), y = String(o.year || '').trim(), yr = /^current$/i.test(y) ? 'Current' : (/^(FY\s*)?(20\d\d)$/i.exec(y) || [])[2];
+          if (!sym) return; if (!dbFind(sym) || !yr) { E.push(`row ${o._n}: ${sym} needs a listed symbol and a valid year`); return; }
+          const rec = ((RATIOS[sym] = RATIOS[sym] || {})[yr] = RATIOS[sym][yr] || {});
+          RATIO_NAMES.forEach((name, i) => { const v = numP(o['x' + i]); if (!isNaN(v)) rec[name] = v; }); done.add(sym); n++; });
+        try { localStorage.setItem('psx_ratios_v1', JSON.stringify(RATIOS)); } catch (e) { E.push('could not save: browser storage is full or blocked'); }
+        ratioShow(); return done.size; } });
+    const ratioCard = document.createElement('div'); ratioCard.className = 'card';
+    document.getElementById('tab-fundamentals').appendChild(ratioCard);
+    let ratioSym;
+    function ratioShow() {
+      ratioSym = state.selected; const d = RATIOS[ratioSym]; ratioCard.hidden = !d; if (!d) return;
+      const years = Object.keys(d).sort((a, b) => a === 'Current' ? -1 : b === 'Current' ? 1 : b - a);
+      ratioCard.innerHTML = `<div class="card-title"><span>Ratios history · ${ratioSym}</span></div><div style="overflow-x:auto"><table style="width:100%;font-size:12px;text-align:right"><tr><th style="text-align:left">Ratio</th>${years.map(y => `<th>${y === 'Current' ? y : 'FY' + y}</th>`).join('')}</tr>`
+        + RATIO_NAMES.filter(n => years.some(y => d[y][n] != null)).map(n => `<tr><td style="text-align:left">${n}</td>${years.map(y => `<td class="mono">${d[y][n] == null ? '–' : d[y][n].toLocaleString('en-US')}</td>`).join('')}</tr>`).join('') + '</table></div>';
+    }
+    setInterval(() => { if (ratioSym !== state.selected) ratioShow(); }, 1000);
     let DB_CUR = 'overview', DB_FILTER = 'incomplete', DB_Q = '', DB_MSG = '';
     function dbCounts(tab, U) { const c = { ok: 0, part: 0, miss: 0 }; U.forEach(s => c[tab.status(s).s]++); return c; }
     function dbBar(c, t) { const w = k => t ? (c[k] / t * 100).toFixed(1) : 0; return `<div style="display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--surface-2);"><div style="width:${w('ok')}%;background:#10b981"></div><div style="width:${w('part')}%;background:#f59e0b"></div><div style="width:${w('miss')}%;background:#ef4444"></div></div>`; }
