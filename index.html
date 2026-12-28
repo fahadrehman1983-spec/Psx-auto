@@ -667,7 +667,7 @@
         <div id="dtCandles"></div>
       </div>
       <div id="efDaily" style="margin-top:16px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;">
-        <h3 style="font-size:15px;">EFERT daily high &amp; low, 2026</h3>
+        <h3 id="efTitle" style="font-size:15px;">Daily high &amp; low, 2026</h3>
         <label style="font-size:12px;">Month <select id="efMonth"></select></label>
         <div id="efSum" class="mono" style="font-size:12px;margin:8px 0;"></div>
         <div style="overflow:auto;max-height:360px;"><table class="mono" style="width:100%;font-size:12px;text-align:right;"><thead><tr><th>Date</th><th>High</th><th>Low</th><th>Close</th><th>Volume</th></tr></thead><tbody id="efBody"></tbody></table></div>
@@ -1330,13 +1330,24 @@
       const sel = document.getElementById('efMonth');
       const names = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
       sel.innerHTML = '<option value="0">All 2026</option>' + names.map((n, i) => '<option value="' + (i + 1) + '">' + n + '</option>').join('');
-      const show = () => {
-        const m = +sel.value, r = EFERT_DAILY.filter(d => !m || +d[0].slice(5, 7) === m);
-        document.getElementById('efSum').textContent = r.length + ' days · High ' + Math.max(...r.map(d => d[1])).toFixed(2) + ' · Low ' + Math.min(...r.map(d => d[2])).toFixed(2);
-        document.getElementById('efBody').innerHTML = r.slice().reverse().map(d => '<tr><td>' + d[0] + '</td><td>' + d[1].toFixed(2) + '</td><td>' + d[2].toFixed(2) + '</td><td>' + d[3].toFixed(2) + '</td><td>' + d[4].toLocaleString('en-US') + '</td></tr>').join('');
-      };
-      sel.onchange = show; show();
+      sel.onchange = () => renderDaily(state.selected);
     })();
+
+    // Daily table follows the selected share; dividend cards show only for their own company
+    function renderDaily(sym) {
+      const m = +document.getElementById('efMonth').value, map = new Map();
+      (EOD[sym] || []).forEach(x => { const k = dbKey(x[0]), b = (OHL[sym] || {})[k] || [0, 0]; map.set(new Date(k * 864e5).toISOString().slice(0, 10), [b[0], b[1], x[1], x[2] || 0]); });
+      if (sym === 'EFERT') EFERT_DAILY.forEach(d => map.set(d[0], d.slice(1)));
+      const r = [...map].filter(([d]) => d.startsWith('2026') && (!m || +d.slice(5, 7) === m)).sort((a, b) => a[0] < b[0] ? 1 : -1);
+      const hs = r.map(x => x[1][0]).filter(v => v > 0), ls = r.map(x => x[1][1]).filter(v => v > 0), f = v => v > 0 ? v.toFixed(2) : '—';
+      const miss = r.filter(x => !(x[1][0] > 0 && x[1][1] > 0)).length;
+      document.getElementById('efTitle').textContent = sym + ' daily high & low, 2026';
+      document.getElementById('efSum').textContent = !r.length ? 'No price history loaded for ' + sym + ' in this period. Sync data, then reopen.'
+        : r.length + ' days · High ' + f(hs.length ? Math.max(...hs) : 0) + ' · Low ' + f(ls.length ? Math.min(...ls) : 0) + (miss ? ' · high/low missing on ' + miss + ' days (summary covers the rest)' : '');
+      document.getElementById('efBody').innerHTML = r.map(([d, v]) => '<tr><td>' + d + '</td><td>' + f(v[0]) + '</td><td>' + f(v[1]) + '</td><td>' + f(v[2]) + '</td><td>' + Number(v[3]).toLocaleString('en-US') + '</td></tr>').join('');
+      document.getElementById('efDiv').style.display = sym === 'EFERT' ? '' : 'none';
+      document.getElementById('faDiv').style.display = sym === 'FATIMA' ? '' : 'none';
+    }
 
     var OHL = {}; // real bars: { SYM: { dayKey: [high, low, open] } }
     function addBar(sym, t, h, l, o) { const m = OHL[sym] = OHL[sym] || {}, k = dbKey(t), b = m[k] || [0, 0, 0]; m[k] = [h > 0 ? h : b[0], l > 0 ? l : b[1], o > 0 ? o : b[2]]; }
@@ -2288,7 +2299,7 @@ function indVotes(H,L,C,V,i){
       const sc = computeScores(stock);
       renderHero(stock, sc);
       renderFundamentals(stock, sc);
-      drawTechnicals(stock, sc); renderDeepTech(stock, sc);
+      drawTechnicals(stock, sc); renderDeepTech(stock, sc); renderDaily(stock.sym);
       renderNews(stock);
       renderScreener();
       renderPortfolio();
