@@ -601,6 +601,20 @@
         </div>
         <div id="finRatios" style="font-size:13px;color:var(--muted);line-height:1.8;margin-top:8px;"></div>
       </div>
+      <div class="card" id="bankCard" style="display:none">
+        <div class="card-title"><span>Bank scorecard</span><span class="mono" id="bankScoreVal"></span></div>
+        <div id="bankFail" style="color:var(--red);font-size:13px;"></div>
+        <div class="table-wrap"><table><thead><tr><th>Measure</th><th>Value</th><th>Score</th><th>Weight</th></tr></thead><tbody id="bankRows"></tbody></table></div>
+        <div class="toggles" style="margin-top:8px;"><input id="bankCar" type="number" step="0.1" placeholder="CAR %" aria-label="CAR %" /><input id="bankCasa" type="number" step="0.1" placeholder="CASA %" aria-label="CASA %" /><input id="bankBeta" type="number" step="0.05" placeholder="Beta (1.0)" aria-label="Beta" /><input id="bankRoe" type="number" step="0.1" placeholder="Normalised ROE %" aria-label="Normalised ROE %" /><button class="btn-green" id="bankSave">Save for this bank</button></div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.6;">Loan quality, ROE and margin are ranked among SBP banks (latest audited year; margin is on total assets). Valuation scores P/B against ROE-justified P/B. Enter CAR and CASA from the annual report; missing measures are left out and the other weights rescaled.</div>
+        <h3 style="font-size:14px;margin:14px 0 6px;">Rate-cut sensitivity and justified P/B</h3>
+        <div class="toggles" id="bankGlobals"></div>
+        <div style="font-size:12px;color:var(--muted);">Edit, then tap “Save for this bank” (these assumptions apply to all banks).</div>
+        <div class="table-wrap"><table id="bankShock"></table></div>
+        <div class="table-wrap"><table id="bankGrid"></table></div>
+        <div id="bankBuffer" style="font-size:12px;color:var(--muted);line-height:1.6;"></div>
+        <details style="font-size:12px;color:var(--muted);line-height:1.6;margin-top:8px;"><summary>High-CASA or wholesale-funded in an easing cycle?</summary>Early cuts (quarters 1–2): wholesale and term-funded banks tend to gain, as funding reprices fast; high-CASA margins compress because current accounts already cost nothing. Later (quarters 3–6): that boost fades and high-CASA banks tend to settle at a higher margin. In a recession, sticky deposits make their dividends safer. Normalised ROE defaults to the FY2020–25 average, which includes peak-rate years, so override it if it looks high.</details>
+      </div>
       <div class="card" id="sbpCard">
         <div class="card-title"><span>SBP audited financials, FY2020–2025 <span id="sbpName" class="mono" style="font-size:10px;"></span></span><button id="sbpCsv" style="font-size:11px;padding:4px 9px;">Download CSV</button></div>
         <div class="toggles" id="sbpTabs"></div>
@@ -982,7 +996,7 @@
     'use strict';
     const ADMINS = ADMIN_EMAILS.map(e => String(e).trim().toLowerCase());
     // Personal data that follows each user to the cloud (market caches are not synced).
-    const SYNC_KEYS = ['psx_pf_v1', 'psx_wl_v1', 'psx_fin_v1', 'psx_div_v1', 'psx_inst_flow_v2', 'psx_rem', 'psx_custom_proxy', 'psx_leaders_log'];
+    const SYNC_KEYS = ['psx_pf_v1', 'psx_wl_v1', 'psx_fin_v1', 'psx_div_v1', 'psx_inst_flow_v2', 'psx_rem', 'psx_custom_proxy', 'psx_leaders_log', 'psx_bank_v1'];
     const SES_KEY = 'psx_sb_session_v1', OWNER_KEY = 'psx_data_owner', RL_KEY = 'psx_reload_once', MSG_KEY = 'psx_gate_msg';
     const $ = id => document.getElementById(id);
     const norm = e => String(e || '').trim().toLowerCase();
@@ -1542,7 +1556,92 @@
         `<div style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.7;">5-day move ${cd.net5 >= 0 ? '+' : ''}${cd.net5.toFixed(1)}% · recent bodies ${cd.body3.toFixed(1)}× average · last close in the ${cd.loc > 0.66 ? 'upper' : cd.loc < 0.33 ? 'lower' : 'middle'} third of its range · prior trend ${cd.down ? 'down' : cd.upT ? 'up' : 'flat'}.<br>${d.real ? 'PSX history has closing prices only, so wick-based patterns (hammer, doji, shooting star) cannot be detected; engulfing, star, soldier and crow patterns are reliable.' : 'Modelled candles include wicks but are not real market data.'}</div>`;
     }
 
+    // ---- Bank scorecard: ranks SBP banks against each other; replaces the generic fundamentals for them ----
+    const bankInputs = () => { try { return JSON.parse(localStorage.getItem('psx_bank_v1')) || {}; } catch (e) { return {}; } };
+    const BANK_G = [['rf', 'Risk-free %', 12], ['erp', 'Equity risk premium %', 6], ['cap', 'Growth cap %', 7], ['shock', 'Rate shock bps', -250], ['ba', 'Asset beta', 0.65], ['bl', 'Deposit beta', 0.45], ['floor', 'Funding floor %', 6], ['ca', 'Current a/c share %', 40], ['tax', 'Tax %', 49], ['pass', 'COE pass-through', 0.7]];
+    const bankGlobals = () => { const o = bankInputs()._g || {}; return Object.fromEntries(BANK_G.map(([k, , v]) => [k, Number.isFinite(o[k]) ? o[k] : v])); };
+    function bankValue(stock, shock, bl) {
+      const d = SBP[stock.sym], G = bankGlobals(), own = bankInputs()[stock.sym] || {};
+      const all = re => { const r = d.r.find(z => re.test(z[0])); return r ? r[1] : []; }, last = re => all(re).slice(-1)[0] || 0;
+      const eqs = all(/^A\. Total equity/).slice(-2), eq = (eqs[0] + eqs[1]) / 2;
+      const hist = all(/Return on equity/).filter(Number.isFinite);
+      if (!(eq > 0) || !hist.length) return null;
+      const iea = last(/Lending to financial/) + last(/^4\. Investments/) + last(/Advances net of provision \(/);
+      const ibl = last(/Borrowings from financial/) + last(/^3\. Deposits and other/) * (1 - G.ca / 100);
+      const cost = last(/Markup\/interest expenses/) / ibl, dr = shock / 10000, beta = bl === undefined ? G.bl : bl;
+      const dl = dr < 0 ? -Math.min(-dr * beta, Math.max(0, cost - G.floor / 100)) : dr * beta;
+      const dNII = dr * G.ba * iea - dl * ibl, dNI = dNII * (1 - G.tax / 100), shares = last(/ordinary shares/);
+      const roe = ((own.roe || hist.reduce((t, v) => t + v, 0) / hist.length) / 100) + dNI / eq;
+      const payout = stock.eps > 0 ? Math.min(1, Math.max(0, stock.dps / stock.eps)) : 0;
+      const coe = Math.max(G.cap / 100 + 0.02, (G.rf + (own.beta || 1) * G.erp) / 100 + dr * G.pass);
+      const g = Math.min(roe * (1 - payout), G.cap / 100, coe - 0.01);
+      return { nim: last(/interest margin/) + dNII / last(/^C\. Total assets/) * 100, dNim: dNII / last(/^C\. Total assets/) * 10000, eps: last(/Earning per share/) + (shares ? dNI / shares : 0), roe: roe * 100, coe: coe * 100, jpb: Math.max(0, (roe - g) / (coe - g)) };
+    }
+    function bankScore(stock, pe, dy) {
+      let d; try { d = SBP[stock.sym]; } catch (e) { return null; }
+      if (!d || d.t !== 'Bank') return null;
+      const val = (x, re) => { const r = x.r.find(z => re.test(z[0])); const v = r ? r[1][r[1].length - 1] : null; return Number.isFinite(v) ? v : null; };
+      const peers = re => Object.values(SBP).filter(x => x.t === 'Bank').map(x => val(x, re)).filter(v => v !== null);
+      const rank = (v, list) => v === null || list.length < 2 ? null : Math.min(1, list.filter(x => x < v).length / (list.length - 1)) * 100;
+      const NPL = /Non-performing loans to gross advances/, COV = /Provision against NPL to NPLs/, ROE = /Return on equity/, NIM = /interest margin/;
+      const npl = val(d, NPL), cov = val(d, COV), roe = val(d, ROE), nim = val(d, NIM);
+      const own = bankInputs()[stock.sym] || {}, car = own.car > 0 ? own.car : null, casa = own.casa > 0 ? own.casa : null;
+      const pbOf = x => x.price > 0 && x.bvps > 0 ? x.price / x.bvps : null;
+      const pb = pbOf(stock), clamp = v => Math.max(0, Math.min(100, v)), low = v => v === null ? null : 100 - v;
+      const val0 = bankValue(stock, 0), up = val0 && pb > 0 ? val0.jpb / pb - 1 : null, roeS = rank(roe, peers(ROE));
+      const pct = v => v === null ? '—' : v.toFixed(1) + '%';
+      const rows = [
+        ['Bad loans (NPL ratio)', pct(npl), low(rank(npl, peers(NPL))), 15],
+        ['Provision coverage', pct(cov), rank(cov, peers(COV)), 10],
+        ['Return on equity', pct(roe), roeS, 15],
+        ['Net interest margin', pct(nim), rank(nim, peers(NIM)), 10],
+        ['P/B vs justified P/B', up === null ? '—' : pb.toFixed(2) + 'x vs ' + val0.jpb.toFixed(2) + 'x', up === null ? null : clamp((up + 0.25) * 200), 15],
+        ['CASA ratio', pct(casa), casa === null ? null : clamp((casa - 40) * 2), 10],
+        ['Capital adequacy (CAR)', pct(car), car === null ? null : clamp((car - 11.5) * 10), 10],
+        ['P/E', stock.eps > 0 ? pe.toFixed(1) + 'x' : '—', stock.eps > 0 ? clamp((11 - pe) / 6 * 100) : stock.eps < 0 ? 0 : null, 5],
+        ['Dividend yield', pct(dy > 0 ? dy : null), dy > 0 ? clamp(dy / 12 * 100) : null, 10]
+      ];
+      const used = rows.filter(r => r[2] !== null), w = used.reduce((t, r) => t + r[3], 0);
+      const fails = [];
+      if (car !== null && car < 11.5) fails.push('CAR is below the 11.5% minimum');
+      if (cov !== null && npl > 0 && cov < 50) fails.push('provision coverage is below 50%');
+      let f = w ? Math.round(used.reduce((t, r) => t + r[2] * r[3], 0) / w) : 0;
+      f = Math.max(10, Math.min(98, f)); if (fails.length) f = 10;
+      return { f, have: used.length, all: rows.length, miss: rows.filter(r => r[2] === null).map(r => r[0]), rows, fails };
+    }
+    function renderBank(stock, sc) {
+      const card = document.getElementById('bankCard'), b = bankScore(stock, sc.pe, sc.dy);
+      card.style.display = b ? '' : 'none'; if (!b) return;
+      document.getElementById('bankScoreVal').textContent = b.f + ' / 100';
+      document.getElementById('bankRows').innerHTML = b.rows.map(r => `<tr><td>${r[0]}</td><td class="mono">${r[1]}</td><td class="mono">${r[2] === null ? '—' : Math.round(r[2])}</td><td class="mono">${r[3]}</td></tr>`).join('');
+      document.getElementById('bankFail').textContent = b.fails.length ? 'Failed solvency check: ' + b.fails.join('; ') + '.' : '';
+      renderBankModel(stock);
+      const own = bankInputs()[stock.sym] || {};
+      document.getElementById('bankBeta').value = own.beta || ''; document.getElementById('bankRoe').value = own.roe || '';
+      document.getElementById('bankCar').value = own.car || ''; document.getElementById('bankCasa').value = own.casa || '';
+      document.getElementById('bankSave').onclick = () => {
+        const all = bankInputs(); all[stock.sym] = { car: +document.getElementById('bankCar').value || 0, casa: +document.getElementById('bankCasa').value || 0, beta: +document.getElementById('bankBeta').value || 0, roe: +document.getElementById('bankRoe').value || 0 };
+        all._g = {}; BANK_G.forEach(([k]) => { const v = document.getElementById('bg_' + k).value; if (v !== '') all._g[k] = +v; });
+        try { localStorage.setItem('psx_bank_v1', JSON.stringify(all)); } catch (e) {}
+        renderAll();
+      };
+    }
+
+    function renderBankModel(stock) {
+      const G = bankGlobals(), $ = id => document.getElementById(id);
+      $('bankGlobals').innerHTML = BANK_G.map(([k, n]) => `<label style="font-size:11px;color:var(--muted);">${n}<br><input id="bg_${k}" type="number" step="any" value="${G[k]}" style="width:110px;"></label>`).join('');
+      const shocks = [...new Set([0, -100, -200, -250, -300, G.shock])].sort((x, y) => y - x), v = shocks.map(x => bankValue(stock, x));
+      if (!v[0]) { $('bankShock').innerHTML = $('bankGrid').innerHTML = '<tr><td>Not enough data to model this bank.</td></tr>'; return; }
+      const head = '<tr><th>Shock (bps)</th>' + shocks.map(x => `<th${x === G.shock ? ' style="color:var(--accent)"' : ''}>${x}</th>`).join('') + '</tr>';
+      $('bankShock').innerHTML = head + [['NIM %', 'nim', 2], ['NIM change (bps)', 'dNim', 0], ['EPS (PKR)', 'eps', 1], ['Normalised ROE %', 'roe', 1], ['Cost of equity %', 'coe', 1], ['Justified P/B', 'jpb', 2]].map(([n, k, p]) => `<tr><td>${n}</td>` + v.map(x => `<td class="mono">${x[k].toFixed(p)}</td>`).join('') + '</tr>').join('');
+      const pb = stock.bvps > 0 ? stock.price / stock.bvps : 0;
+      $('bankGrid').innerHTML = head + [0.25, 0.45, 0.65, 0.85].map(b => `<tr><td>Deposit beta ${b}</td>` + shocks.map(x => { const j = bankValue(stock, x, b).jpb; return `<td class="mono" style="color:var(--${j >= pb ? 'green' : 'red'})">${j.toFixed(2)}</td>`; }).join('') + '</tr>').join('');
+      const car = (bankInputs()[stock.sym] || {}).car;
+      $('bankBuffer').textContent = `Actual P/B ${pb ? pb.toFixed(2) + 'x' : 'n/a'} (green: justified P/B is at or above it). Capital buffer over 11.5%: ${car ? (car - 11.5).toFixed(1) + ' points' : 'enter CAR to see it'}; check it before trusting the dividend yield.`;
+    }
+
     function fundScore(stock, pe, dy) {
+      const bank = bankScore(stock, pe, dy); if (bank) return bank;
       const sec = String(stock.sector || ''), fin = /bank|insurance|modaraba|leasing|mutual|investment|securit/i.test(sec);
       let peT = [6.5, 9, 12], dyT = [8, 5], roeT = [25, 15];
       if (/bank/i.test(sec)) { peT = [5, 7, 9]; dyT = [10, 7]; roeT = [22, 16]; }
@@ -1611,6 +1710,7 @@
 
       if (total >= 74 && verdict !== 'TECH SETUP') reason = 'Scores are high but the setup is not confirmed: ' + (!dt.real ? 'sync real price history first.' : fx.have < 3 ? 'too little fundamental data.' : hlCover < 0.8 ? 'real high/low covers only ' + Math.round(hlCover * 100) + '% of recent days.' : (dt.cf[0] || 'technical alignment is only ' + Math.round(dt.align * 100) + '%.'));
       else if (dt.real) reason += ' Technical read: ' + dt.stance + ', ' + Math.round(dt.align * 100) + '% of indicators aligned.';
+      if (fx.fails && fx.fails.length) { verdict = 'WEAK'; vClass = 'v-sell'; reason = 'Bank solvency check failed: ' + fx.fails.join('; ') + '.'; }
       if (stock.pending) { verdict = stock.price > 0 ? 'PRICE ONLY' : 'NO DATA'; vClass = 'v-hold'; reason = 'Fundamentals not loaded yet. Tap Sync All, or enter EPS, DPS, BVPS, ROE and 52W range via Override.'; }
       if (verdict === 'TECH SETUP') reason += ' Not a buy recommendation: in a 2026 backtest the technical rule lagged the average liquid stock.';
       reason += ' Fundamental checks: ' + fx.have + ' of ' + fx.all + (fx.miss.length ? ' (missing: ' + fx.miss.join(', ') + ')' : '') + '.';
@@ -1824,6 +1924,7 @@
     }
 
     function renderFundamentals(stock, sc) {
+      renderBank(stock, sc);
       document.getElementById('rangeLbl').textContent = `${state.range}Y`;
       const pb = stock.bvps > 0 ? stock.price / stock.bvps : 0;
       const netMargin = stock.revB > 0 ? (stock.npB / stock.revB) * 100 : 0;
