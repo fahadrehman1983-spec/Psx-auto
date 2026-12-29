@@ -989,7 +989,7 @@
     'use strict';
     const ADMINS = ADMIN_EMAILS.map(e => String(e).trim().toLowerCase());
     // Personal data that follows each user to the cloud (market caches are not synced).
-    const SYNC_KEYS = ['psx_pf_v1', 'psx_wl_v1', 'psx_fin_v1', 'psx_div_v1', 'psx_inst_flow_v2', 'psx_rem', 'psx_custom_proxy', 'psx_leaders_log', 'psx_bank_v1'];
+    const SYNC_KEYS = ['psx_pf_v1', 'psx_wl_v1', 'psx_fin_v1', 'psx_div_v1', 'psx_ext_v1', 'psx_inst_flow_v2', 'psx_rem', 'psx_custom_proxy', 'psx_leaders_log', 'psx_bank_v1'];
     const SES_KEY = 'psx_sb_session_v1', OWNER_KEY = 'psx_data_owner', RL_KEY = 'psx_reload_once', MSG_KEY = 'psx_gate_msg';
     const $ = id => document.getElementById(id);
     const norm = e => String(e || '').trim().toLowerCase();
@@ -3116,6 +3116,76 @@ function indVotes(H,L,C,V,i){
         + RATIO_NAMES.filter(n => years.some(y => d[y][n] != null)).map(n => `<tr><td style="text-align:left">${n}</td>${years.map(y => `<td class="mono">${d[y][n] == null ? '–' : d[y][n].toLocaleString('en-US')}</td>`).join('')}</tr>`).join('') + '</table></div>';
     }
     setInterval(() => { if (ratioSym !== state.selected) ratioShow(); }, 1000);
+    // ---- Auto-detect upload: price history, quarterly earnings, dividends, cash flow ----
+    let EXT = ld('psx_ext_v1', {});
+    function dbAuto(text) {
+      const rows = dbParse(text); if (rows.length < 2) return null;
+      const h = rows[0].map(x => x.toLowerCase().replace(/[^a-z0-9]/g, '')), col = n => h.indexOf(n);
+      const kind = col('epspkr') >= 0 && col('periodend') >= 0 ? 'q' : col('exdate') >= 0 && col('dividendpkr') >= 0 ? 'd' : col('cfopkrmn') >= 0 ? 'c' : col('symbol') >= 0 && col('date') >= 0 && col('close') >= 0 ? 'p' : '';
+      if (!kind) return null;
+      const iso = v => { const t = dbDate(v); return t ? new Date((t + 18000) * 1000).toISOString().slice(0, 10) : ''; };
+      const by = {}; let ok = 0, bad = 0;
+      rows.slice(1).forEach(r => {
+        const g = n => r[col(n)], sym = dbSym(g('symbol')); if (!dbFind(sym)) { bad++; return; }
+        if (kind === 'p') {
+          const t = dbDate(g('date')), c = numP(g('close')); if (!t || !(c > 0)) { bad++; return; }
+          const v = numP(g('volume')); (by[sym] = by[sym] || []).push([t, c, v > 0 ? v : 0]);
+          addBar(sym, t, numP(g('high')), numP(g('low')), numP(g('open')));
+        } else {
+          const x = EXT[sym] = EXT[sym] || { q: {}, c: {} }, end = iso(g(kind === 'd' ? 'exdate' : 'periodend')); if (!end) { bad++; return; }
+          if (kind === 'q') x.q[end] = { eps: numP(g('epspkr')), rev: numP(g('revenuepkr')) };
+          if (kind === 'c') x.c[end] = [numP(g('cfopkrmn')), numP(g('cfipkrmn')), numP(g('cffpkrmn')), numP(g('netchangecashpkrmn')), numP(g('leveredfcfpkrmn'))];
+          if (kind === 'd') {
+            const amt = numP(g('dividendpkr')); if (!(amt > 0)) { bad++; return; }
+            if (!DV.some(e => e.sym === sym && e.date === end)) DV.push({ id: Math.floor(Math.random() * 2e9) + 1, sym, type: String(g('type') || 'Dividend').replace(/[^A-Za-z ]/g, ''), date: end, amt });
+          }
+          by[sym] = 1;
+        }
+        ok++;
+      });
+      const syms = Object.keys(by);
+      if (kind === 'p') syms.forEach(sym => {
+        dbMerge(sym, by[sym]); saveBars(sym);
+        const st = dbFind(sym), all = EOD[sym], last = all[all.length - 1];
+        if (by[sym].some(r => dbKey(r[0]) === dbKey(last[0]))) {
+          const bar = k => (OHL[sym] || {})[k] || [0, 0, 0], yr = all.filter(r => r[0] >= last[0] - 365 * 86400);
+          st.price = last[1]; st.dayHigh = bar(dbKey(last[0]))[0] || last[1]; st.dayLow = bar(dbKey(last[0]))[1] || last[1];
+          st.w52High = Math.max(...yr.map(r => bar(dbKey(r[0]))[0] || r[1])); st.w52Low = Math.min(...yr.map(r => bar(dbKey(r[0]))[1] || r[1]));
+          st.asOf = 'Uploaded ' + new Date((last[0] + 18000) * 1000).toISOString().slice(0, 10);
+        }
+      });
+      if (kind === 'd') { saveDv(); renderDiv(); }
+      if (kind === 'q' || kind === 'c') try { localStorage.setItem('psx_ext_v1', JSON.stringify(EXT)); } catch (e) { return { ok: 0, msg: 'Could not save: browser storage is full or blocked.' }; }
+      saveCache();
+      const label = { p: 'price rows', q: 'quarterly results', d: 'dividends', c: 'cash flow rows' }[kind];
+      return { ok, syms, msg: `${ok} ${label} read for ${syms.join(', ') || 'no listed symbol'}${bad ? `, ${bad} skipped` : ''}.` };
+    }
+    async function dbFiles(t, files) {
+      const out = []; let syms = [], good = 0;
+      for (const f of files) {
+        const name = String(f.name).replace(/[<>&]/g, '');
+        try {
+          const text = await dbReadFile(f), r = dbAuto(text);
+          if (r) { out.push(`${r.ok ? '✅' : '❌'} ${name}: ${r.msg}`); if (r.ok) { good++; syms = syms.concat(r.syms); } }
+          else if (t) { dbImport(t, text); out.push(`${name}: ${DB_MSG}`); }
+          else out.push(`❌ ${name}: columns not recognised. Open the matching tab and upload it there.`);
+        } catch (x) { out.push(`❌ ${name}: could not read the file (${x && x.message})`); }
+      }
+      if (syms.length) { selectStock(syms[0]); try { computeAlerts(); } catch (e) {} extShow(); }
+      DB_MSG = ''; dbRender(); dbSay(good === files.length ? 'ok' : 'warn', out.join('<br>'));
+    }
+    const extCard = document.createElement('div'); extCard.className = 'card'; document.getElementById('tab-fundamentals').appendChild(extCard);
+    let extSym;
+    function extShow() {
+      extSym = state.selected; const d = EXT[extSym], q = Object.keys((d && d.q) || {}).sort().reverse(), c = Object.keys((d && d.c) || {}).sort().reverse();
+      extCard.hidden = !(q.length || c.length); if (extCard.hidden) return;
+      const n = v => Number.isFinite(v) ? v.toLocaleString('en-US') : '–';
+      const table = (head, body) => `<div style="overflow-x:auto;margin-bottom:12px"><table style="width:100%;font-size:12px;text-align:right;white-space:nowrap"><tr>${head.map(x => `<th>${x}</th>`).join('')}</tr>${body.map(r => `<tr>${r.map(x => `<td class="mono">${x}</td>`).join('')}</tr>`).join('')}</table></div>`;
+      extCard.innerHTML = `<div class="card-title"><span>Uploaded financials · ${extSym}</span></div>`
+        + (q.length ? table(['Quarter end', 'EPS', 'Revenue (PKR bn)'], q.map(k => [k, n(d.q[k].eps), n(+(d.q[k].rev / 1e9).toFixed(2))])) : '')
+        + (c.length ? table(['Year end (PKR m)', 'Operating', 'Investing', 'Financing', 'Net change', 'Levered FCF'], c.map(k => [k].concat(d.c[k].map(n)))) : '');
+    }
+    setInterval(() => { if (extSym !== state.selected) extShow(); }, 1000);
     let DB_CUR = 'overview', DB_FILTER = 'incomplete', DB_Q = '', DB_MSG = '';
     function dbCounts(tab, U) { const c = { ok: 0, part: 0, miss: 0 }; U.forEach(s => c[tab.status(s).s]++); return c; }
     function dbBar(c, t) { const w = k => t ? (c[k] / t * 100).toFixed(1) : 0; return `<div style="display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--surface-2);"><div style="width:${w('ok')}%;background:#10b981"></div><div style="width:${w('part')}%;background:#f59e0b"></div><div style="width:${w('miss')}%;background:#ef4444"></div></div>`; }
@@ -3127,6 +3197,7 @@ function indVotes(H,L,C,V,i){
       const scope = `<div style="display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted);margin-bottom:10px;">Show completeness for <select id="dbScope"><option value="all">All stocks (${state.stocks.length})</option><option value="k100">KSE-100 only</option><option value="mine">My watchlist + portfolio</option></select></div>`;
       let h = scope;
       if (DB_CUR === 'overview') {
+        h += `<div style="margin-bottom:10px;font-size:12px;"><button class="btn-green" id="dbAnyBtn">📂 Upload CSV files (auto-detect)</button><input type="file" id="dbAny" multiple accept=".csv,.tsv,.txt,.xlsx,.xls" style="display:none"><div id="dbMsg" style="margin-top:8px;line-height:1.6">${DB_MSG}</div></div>`;
         h += `<div style="display:grid;gap:10px;">` + T.map(t => { const c = dbCounts(t, U); return `<div style="border:1px solid var(--border);border-radius:10px;padding:12px;"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;"><b>${t.icon} ${t.name}</b><button data-dbopen="${t.id}">Open ›</button></div><div style="margin:8px 0 6px;">${dbBar(c, U.length)}</div><div style="font-size:12px;"><span style="color:#10b981">${c.ok} complete</span> · <span style="color:#f59e0b">${c.part} partial</span> · <span style="color:#ef4444">${c.miss} missing</span> <span style="color:var(--muted)">of ${U.length}</span></div></div>`; }).join('') + `</div>`;
       } else {
         const t = T.find(x => x.id === DB_CUR), c = dbCounts(t, U);
@@ -3138,7 +3209,7 @@ function indVotes(H,L,C,V,i){
           + `<div style="font-size:12px;color:var(--muted);margin:4px 0 6px;">Columns: <span class="mono">${t.fields.map(f => f[1]).join(' · ')}</span> (required: ${t.req.map(k => t.fields.find(f => f[0] === k)[1].replace(/ \(.*\)/, '')).join(', ')}). A header row is detected automatically; without one the columns are read in this order.</div>`
           + `<textarea id="dbPaste" rows="5" placeholder="Paste here from Excel, or from a PSX table…" style="width:100%;box-sizing:border-box;background:var(--bg,#0b1220);color:inherit;border:1px solid var(--border);border-radius:8px;padding:8px;font-family:ui-monospace,monospace;font-size:12px;"></textarea>`
           + (t.raw ? `<input id="dbRawSym" placeholder="Symbol (only for raw PSX history text, e.g. OGDC)" style="margin-top:6px;width:100%;box-sizing:border-box;background:var(--bg,#0b1220);color:inherit;border:1px solid var(--border);border-radius:8px;padding:8px;font-size:12px;" />` : '')
-          + `<div class="toggles" style="margin-top:8px;"><button class="btn-green" id="dbImport">⬆ Import pasted data</button><label style="display:inline-flex;align-items:center;gap:6px;"><button type="button" id="dbFileBtn">📂 Upload CSV / Excel</button><input type="file" id="dbFile" accept=".csv,.tsv,.txt,.xlsx,.xls" style="display:none"></label><button id="dbTpl">⬇ Template (missing stocks)</button><button id="dbCopyTpl">⧉ Copy template</button><button id="dbCopySyms">⧉ Copy symbol list</button></div>`
+          + `<div class="toggles" style="margin-top:8px;"><button class="btn-green" id="dbImport">⬆ Import pasted data</button><label style="display:inline-flex;align-items:center;gap:6px;"><button type="button" id="dbFileBtn">📂 Upload CSV / Excel</button><input type="file" id="dbFile" multiple accept=".csv,.tsv,.txt,.xlsx,.xls" style="display:none"></label><button id="dbTpl">⬇ Template (missing stocks)</button><button id="dbCopyTpl">⧉ Copy template</button><button id="dbCopySyms">⧉ Copy symbol list</button></div>`
           + `<div id="dbMsg" style="font-size:12px;margin-top:8px;line-height:1.5;word-break:break-word;">${DB_MSG}</div></div>`
           + `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;"><b style="font-size:13px;">What is not filled</b><select id="dbFilter"><option value="incomplete">Missing + partial</option><option value="miss">Missing only</option><option value="part">Partial only</option><option value="all">Everything</option></select><input id="dbQ" placeholder="Search symbol…" value="${DB_Q}" style="max-width:150px;background:var(--bg,#0b1220);color:inherit;border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:12px;" /><span style="font-size:11px;color:var(--muted)">${rows.length} shown</span></div>`
           + `<div style="max-height:340px;overflow:auto;border:1px solid var(--border);border-radius:10px;"><table style="width:100%;font-size:12px;border-collapse:collapse;">` + rows.slice(0, 250).map(({ s, r }) => `<tr style="border-bottom:1px solid var(--border);"><td class="mono" style="padding:6px 8px;white-space:nowrap;"><b>${s.sym}</b></td><td style="padding:6px 4px;white-space:nowrap;">${dbChip(r.s)}</td><td style="padding:6px 4px;color:var(--muted);">${r.m.length ? 'needs: ' + r.m.join(', ') : 'nothing missing'}</td><td style="padding:6px 8px;white-space:nowrap;">${hasSymLink ? `<a href="${t.link(s.sym)}" target="_blank" rel="noopener" style="color:var(--accent)" data-dbsym="${s.sym}">source ↗</a>` : ''}</td></tr>`).join('') + (rows.length > 250 ? `<tr><td colspan="4" style="padding:8px;color:var(--muted);">+${rows.length - 250} more. Use the search box or the template download.</td></tr>` : '') + (rows.length ? '' : `<tr><td style="padding:12px;color:var(--muted);">Nothing to show for this filter.</td></tr>`) + `</table></div>`;
@@ -3146,14 +3217,18 @@ function indVotes(H,L,C,V,i){
       dsel('dbBody').innerHTML = h;
       dsel('dbScope').value = DB_SCOPE.v; dsel('dbScope').onchange = e => { DB_SCOPE.v = e.target.value; dbRender(); };
       dsel('dbBody').querySelectorAll('[data-dbopen]').forEach(b => b.onclick = () => { DB_CUR = b.dataset.dbopen; dbRender(); });
-      if (DB_CUR === 'overview') return;
+      if (DB_CUR === 'overview') {
+        dsel('dbAnyBtn').onclick = () => dsel('dbAny').click();
+        dsel('dbAny').onchange = e => dbFiles(null, [...e.target.files]);
+        return;
+      }
       const t = DB_TABS.find(x => x.id === DB_CUR);
       dsel('dbFilter').value = DB_FILTER; dsel('dbFilter').onchange = e => { DB_FILTER = e.target.value; dbRender(); };
       dsel('dbQ').oninput = e => { DB_Q = e.target.value.trim(); clearTimeout(dbRender.tm); dbRender.tm = setTimeout(() => { dbRender(); const q = dsel('dbQ'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 250); };
       dsel('dbBody').querySelectorAll('[data-dbsym]').forEach(a => a.addEventListener('click', () => { const r = dsel('dbRawSym'); if (r) r.value = a.dataset.dbsym; }));
       dsel('dbImport').onclick = () => dbImport(t, dsel('dbPaste').value);
       dsel('dbFileBtn').onclick = () => dsel('dbFile').click();
-      dsel('dbFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { dbImport(t, await dbReadFile(f)); } catch (x) { dbSay('err', 'Could not read the file: ' + (x && x.message)); } e.target.value = ''; };
+      dsel('dbFile').onchange = e => dbFiles(t, [...e.target.files]);
       const tpl = () => { const U2 = dbUniverse().filter(s => t.status(s).s !== 'ok'), head = t.fields.map(f => f[1]), out = [head];
         if (t.id === 'results') { const ex = t.expected(); U2.forEach(s => { const have = (FIN[s.sym] || []).map(z => z.y); ex.filter(y => !have.includes(y)).forEach(y => out.push([s.sym, y, '', '', '', ''])); }); }
         else U2.forEach(s => out.push([s.sym].concat(head.slice(1).map(() => '')))); return out; };
